@@ -45,7 +45,7 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-    subgraph 來源
+    subgraph SRC["來源"]
         DOC["上傳的文件<br/>PDF・Word・Markdown"]
         MEET["會議系統的<br/>知識詞條"]
         TODO["工作看板的<br/>定稿月報"]
