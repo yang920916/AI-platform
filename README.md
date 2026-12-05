@@ -2,9 +2,7 @@
 
 > **English summary.** A self-hosted AI platform I designed and built for a mid-sized healthcare company (Jul–Dec 2026). It unifies 12 internal web systems behind a central OAuth 2.0 / PKCE identity provider, and adds on-premise AI services: meeting transcription with phonetic ASR-error correction, a retrieval-augmented knowledge base with hybrid (vector + BM25-style) search, and an employee assistant that answers only from cited sources and self-checks each claim. ~120k lines of Python/JS/SQL, 2,100+ automated tests, deployed with Docker Compose on the company's own servers. This repository contains an anonymized overview and selected source excerpts.
 
-這是我在某生技醫療公司任職期間，規劃、開發並部署上線的內部 AI 平台。公司原本的系統各自登入、各自管帳號，資料散在不同地方，內部資料也不適合送到外部的 AI 服務。我把它整理成「一個中央登入 ＋ 十多個平行子系統 ＋ 地端 AI 服務」的架構，在公司自己的主機上運作。
-
-這個 repo 是給審查老師看的整理版：說明系統在解決什麼問題、我怎麼設計，並附上幾個有代表性的模組原始碼（已匿名化）。完整系統屬於公司，不在這裡。
+這是我在某公司任職期間，規劃、開發並部署上線的內部 AI 平台。
 
 ---
 
