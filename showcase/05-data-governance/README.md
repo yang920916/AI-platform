@@ -23,10 +23,17 @@
 - 每個已套用的 migration 記錄 SHA-256 checksum；檔案被修改（連註解都算）就中止，避免「已上線的結構」和「版本庫裡的檔案」不一致。
 - 第一次導入時可以把既有結構登記為基準版本；只建了一半的狀態會直接失敗，要求人工檢查。
 
-## 測試
+## 檔案與測試
+
+| 檔案 | 內容 |
+| --- | --- |
+| [`db-overview-system/backend/masking.py`](../../db-overview-system/backend/masking.py) | 遮罩政策與判斷（純標準函式庫） |
+| [`db-overview-system/backend/grants.py`](../../db-overview-system/backend/grants.py) | 依政策產生欄位層級 GRANT |
+| [`db-overview-system/scripts/sync_masking_grants.py`](../../db-overview-system/scripts/sync_masking_grants.py) | 套用與檢查權限的腳本 |
+| [`database/scripts/migrate.sh`](../../database/scripts/migrate.sh) | 帶 checksum 的 migration 管線 |
 
 ```bash
-pytest tests/        # 遮罩政策的 9 組測試，不需要資料庫
+pytest showcase/tests/test_masking.py        # 遮罩政策的 9 組測試，不需要資料庫
 ```
 
 測試涵蓋：敏感名稱預設遮罩且附理由、一般欄位不誤遮、明確遮罩只作用在自己的 schema 與欄位、明確遮罩優先於放行、萬用字元與大小寫規則、政策說明列出每一條規則。

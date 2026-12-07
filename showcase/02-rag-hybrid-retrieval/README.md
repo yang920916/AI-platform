@@ -36,12 +36,19 @@
 - 同一世代、同一雜湊重送是冪等的；新世代全部算完才切換成 active，中途失敗可以續跑。
 - 向量以內容雜湊快取，內容沒變的段落不重算。
 
-## 測試
+## 檔案與測試
+
+| 檔案 | 內容 |
+| --- | --- |
+| [`rag-system/backend/chunker.py`](../../rag-system/backend/chunker.py) | 依章節結構切塊（純函式） |
+| [`rag-system/backend/keyword.py`](../../rag-system/backend/keyword.py) | 詞彙分數（BM25 變體） |
+| [`rag-system/backend/query_service.py`](../../rag-system/backend/query_service.py) | 混合排序、同文件上限、上下文預算 |
+| [`rag-system/backend/snapshot_service.py`](../../rag-system/backend/snapshot_service.py) | 快照驗證、世代切換、向量快取 |
 
 ```bash
-pytest tests/        # chunker 的 10 個測試，不需要資料庫
+pytest showcase/tests/test_chunker.py    # chunker 的 10 個測試，不需要資料庫
 ```
 
-`keyword.py` 與 `query_service.py` 在原系統的測試會連真實資料庫跑完整查詢，這裡沒有附上。
+`keyword.py` 與 `query_service.py` 的測試（`rag-system/tests/`）會連真實資料庫跑完整查詢，需要 PostgreSQL。
 
 > 實務上的取捨：目前在候選集合上做暴力計算，約五千段以內效能沒問題；更大的規模需要改用向量索引（例如 pgvector 的 HNSW）。

@@ -1,0 +1,42 @@
+{
+  "synthetic_fixture_records": [
+    {
+      "id": "syn-cat",
+      "term": "辦公室貓咪",
+      "definition": "辦公室養的貓咪叫小橘，喜歡窩在茶水間的紙箱裡睡覺。"
+    },
+    {
+      "id": "syn-server",
+      "term": "伺服器維護排程",
+      "definition": "機房裡的正式伺服器每週三凌晨兩點進行例行維護，維護期間所有內部系統會短暫離線。"
+    },
+    {
+      "id": "syn-decision",
+      "term": "深夜決議",
+      "definition": "上次會議開到很晚，最後大家決定把新版上線時間延後兩週。"
+    },
+    {
+      "id": "syn-typhoon",
+      "term": "颱風假規定",
+      "definition": "中央氣象署對公司所在地發布停班停課通報時，當天自動視為颱風假，不需要另外請假。"
+    }
+  ],
+  "cases": [
+    {
+      "id": "synthetic-cat-vs-others",
+      "workspace": "__synthetic_fixture__",
+      "query_text": "辦公室裡那隻貓咪叫什麼名字？",
+      "top_k": 2,
+      "expected_top1_external_ref": "syn-cat",
+      "notes": "四筆語意明顯不同的合成候選，驗證排序鑑別力。需要 --include-synthetic-mirror-push。"
+    },
+    {
+      "id": "synthetic-self-similarity-sanity",
+      "workspace": "__synthetic_fixture__",
+      "query_text": "辦公室貓咪\n辦公室養的貓咪叫小橘，喜歡窩在茶水間的紙箱裡睡覺。",
+      "top_k": 1,
+      "expected_top1_external_ref": "syn-cat",
+      "notes": "query 文字逐字等於 syn-cat 的 content，預期 local/remote 兩邊 top1 分數都該接近 1.0。用來偵測 local 跟 remote 是否接到不相容的 Ollama 安裝（見計畫檔案的環境事實說明），不是裝飾性案例。需要 --include-synthetic-mirror-push。"
+    }
+  ]
+}

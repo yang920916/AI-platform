@@ -1,0 +1,12 @@
+# 額度監控：登入保活（systemd「使用者」服務，一次性；由同名的 .timer 每 15 分鐘叫一次）。
+# 登入還有 20 分鐘以上什麼都不做；快到期才用 CLI 送一則最小的訊息讓它自己更新登入。
+# 失敗（結束代碼 1）時 systemctl --user --failed 會列出來。
+[Unit]
+Description=額度監控：登入保活 (%i)
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/token-tracker-agent/%i.env
+ExecStart=/usr/bin/env python3 %h/token-tracker-agent/token_tracker_keepalive.py $AGENT_ARGS $KEEPALIVE_ARGS
+TimeoutStartSec=360
+NoNewPrivileges=yes

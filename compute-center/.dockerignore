@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+data/
+tests/
+worker/
+docs/
+**/__pycache__/
+*.pyc
+*.md

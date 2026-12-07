@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>系統板｜管理部 TODO｜AI 工具間</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23eb670e'/%3E%3Crect x='6' y='7' width='6' height='18' rx='2' fill='%23fff'/%3E%3Crect x='14' y='7' width='6' height='11' rx='2' fill='%23fff'/%3E%3Crect x='22' y='7' width='4' height='14' rx='2' fill='%23fff'/%3E%3C/svg%3E">
+  <script src="/static/js/theme-boot.js"></script>
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/base.css">
+  <link rel="stylesheet" href="/static/css/board.css">
+  <link rel="stylesheet" href="/static/css/card.css">
+  <link rel="stylesheet" href="/static/css/boardbar.css">
+  <link rel="stylesheet" href="/static/css/background.css">
+  <link rel="stylesheet" href="/static/css/markdown.css">
+  <link rel="stylesheet" href="/static/css/collab.css">
+  <link rel="stylesheet" href="/static/css/report.css">
+  <link rel="stylesheet" href="/static/css/systems.css">
+</head>
+<body>
+  <div id="bg-layer" aria-hidden="true" hidden></div>
+  <header class="topbar" id="topbar"><div class="brand">管理部 TODO</div></header>
+  <div class="sy-page">
+    <div class="sy-actions" id="sy-actions"></div>
+    <div class="sy-toolbar" id="sy-toolbar"></div>
+    <main class="board sy-board" id="systems" aria-label="系統板" aria-busy="true">
+      <span class="sr-only" role="status">載入中…</span>
+      <section class="list sy-sk" aria-hidden="true"><div class="list-head"><h2 class="list-title"><span class="sy-sk-bar title"></span></h2><span class="list-count">0</span></div><div class="list-body"><div class="card"><span class="sy-sk-bar w60"></span><span class="sy-sk-bar w90"></span><span class="sy-sk-bar w40"></span></div><div class="card"><span class="sy-sk-bar w60"></span><span class="sy-sk-bar w90"></span><span class="sy-sk-bar w40"></span></div><div class="card"><span class="sy-sk-bar w60"></span><span class="sy-sk-bar w90"></span><span class="sy-sk-bar w40"></span></div></div></section>
+      <section class="list sy-sk" aria-hidden="true"><div class="list-head"><h2 class="list-title"><span class="sy-sk-bar title"></span></h2><span class="list-count">0</span></div><div class="list-body"><div class="card"><span class="sy-sk-bar w60"></span><span class="sy-sk-bar w90"></span><span class="sy-sk-bar w40"></span></div><div class="card"><span class="sy-sk-bar w60"></span><span class="sy-sk-bar w90"></span><span class="sy-sk-bar w40"></span></div></div></section>
+      <section class="list sy-sk" aria-hidden="true"><div class="list-head"><h2 class="list-title"><span class="sy-sk-bar title"></span></h2><span class="list-count">0</span></div><div class="list-body"><div class="card"><span class="sy-sk-bar w60"></span><span class="sy-sk-bar w90"></span><span class="sy-sk-bar w40"></span></div><div class="card"><span class="sy-sk-bar w60"></span><span class="sy-sk-bar w90"></span><span class="sy-sk-bar w40"></span></div></div></section>
+    </main>
+  </div>
+  <div id="boardbar" class="boardbar-root" hidden></div>
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <noscript><p style="padding:24px">這個頁面需要啟用 JavaScript。</p></noscript>
+  <script type="module" src="/static/js/systems.js"></script>
+</body>
+</html>

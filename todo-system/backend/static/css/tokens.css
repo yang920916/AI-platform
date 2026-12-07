@@ -1,0 +1,42 @@
+/* 設計代號：顏色、間距、圓角。深色（預設，跟看板工具的深色畫面一致）與淺色兩套，
+ * 只在 <html data-theme="dark|light"> 切換；所有畫面都只用這裡的變數。 */
+:root {
+  --font: Inter, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --radius: 10px; --radius-sm: 7px; --radius-lg: 14px;
+  --accent: #eb670e; --accent-hover: #ff7a24; --accent-ink: #fff;
+  --ok: #8bbf4a; --ok-ink: #14210a;
+  --danger: #ef5b52; --warn: #e5a52f; --info: #5aa3ff;
+  --label-red: #d9534f; --label-orange: #e8830c; --label-yellow: #d9ad14; --label-green: #3a9d5d;
+  --label-teal: #1f9fa0; --label-blue: #3b82d6; --label-purple: #8a5cd0; --label-pink: #d6568f; --label-gray: #7b838d;
+  --topbar-h: 62px;
+  /* 卡片與卡片視窗左邊（上方）的色帶：沒有標籤時的灰色（兩套主題都由目前的 --surface 調出來） */
+  --stripe-none: color-mix(in srgb, var(--label-gray) 45%, var(--surface));
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0c0e11; --bg-grad: radial-gradient(1200px 500px at 10% -10%, #1a2232 0%, transparent 60%), #0c0e11;
+  --topbar: rgba(16, 18, 22, .88);
+  --list: #15171b; --list-line: #23262c; --card: #23262c; --card-hover: #2b2f36; --card-line: #2f333b;
+  --surface: #1a1d22; --surface-2: #20242a; --surface-3: #2a2e36;
+  --text: #e8eaed; --text-2: #c3c8cf; --muted: #9aa1ab; --faint: #6e7681;
+  --line: #2f333b; --line-strong: #444a54; --input: #0f1114;
+  --shadow: 0 18px 50px rgba(0, 0, 0, .55); --shadow-sm: 0 1px 2px rgba(0, 0, 0, .5);
+  --overlay: rgba(4, 6, 9, .72);
+  --link: #6db1ff; --focus: #6db1ff;
+  --due-late: #7a2b27; --due-late-ink: #ffd5d1; --due-soon: #6b4d0f; --due-soon-ink: #ffe3a1;
+  --source: #1f2c3f; --source-ink: #9ec9ff;
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #e9ecf1; --bg-grad: radial-gradient(1200px 500px at 10% -10%, #dce6f7 0%, transparent 60%), #e9ecf1;
+  --topbar: rgba(255, 255, 255, .9);
+  --list: #dfe3ea; --list-line: #d0d5de; --card: #ffffff; --card-hover: #f4f6fa; --card-line: #d9dde5;
+  --surface: #ffffff; --surface-2: #f4f6f9; --surface-3: #e9edf3;
+  --text: #1c2430; --text-2: #374151; --muted: #5d6675; --faint: #8b93a1;
+  --line: #d9dde5; --line-strong: #b9c0cc; --input: #ffffff;
+  --shadow: 0 18px 50px rgba(20, 30, 50, .28); --shadow-sm: 0 1px 2px rgba(20, 30, 50, .15);
+  --overlay: rgba(20, 28, 42, .5);
+  --link: #1d5fd1; --focus: #1d5fd1;
+  --due-late: #fbd9d6; --due-late-ink: #8a1f17; --due-soon: #fdebc4; --due-soon-ink: #7a5000;
+  --source: #e3eefc; --source-ink: #1d4f9c;
+}

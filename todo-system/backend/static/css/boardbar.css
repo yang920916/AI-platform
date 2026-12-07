@@ -1,0 +1,33 @@
+/* 懸浮切換列：浮在畫面下方中央，每個看板一個分頁。 */
+.boardbar-root { position: fixed; left: 0; right: 0; bottom: 14px; z-index: 60; display: flex; justify-content: center; padding: 0 12px; pointer-events: none; }
+.boardbar { pointer-events: auto; display: flex; align-items: center; gap: 4px; max-width: min(100%, 1000px); padding: 6px; background: color-mix(in srgb, var(--surface) 86%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--line-strong); border-radius: 999px; box-shadow: var(--shadow); }
+.boardbar-tabs { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.boardbar-tabs::-webkit-scrollbar { display: none; }
+.boardtab { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-weight: 700; font-size: 14px; white-space: nowrap; transition: background .12s, color .12s; }
+.boardtab:hover { background: var(--surface-3); color: var(--text); }
+a.boardtab { text-decoration: none; }
+.boardtab-fixed { flex: none; border: 1px dashed var(--line-strong); }
+.boardtab.active { background: var(--accent); color: var(--accent-ink); }
+.boardtab-title { max-width: 14em; overflow: hidden; text-overflow: ellipsis; }
+.boardtab-count { padding: 0 7px; border-radius: 999px; background: color-mix(in srgb, currentColor 18%, transparent); font-size: 11px; line-height: 1.7; }
+.boardtab-lock { width: .95em; height: .95em; opacity: .85; }
+.boardbar-sep { flex: none; width: 1px; height: 22px; margin: 0 2px; background: var(--line-strong); }
+.boardbar-btn { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 17px; }
+.boardbar-btn:hover { background: var(--surface-3); color: var(--text); }
+
+.visibility-picker { display: grid; gap: 6px; }
+.visibility-option { display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); text-align: left; }
+.visibility-option svg { margin-top: 3px; font-size: 15px; color: var(--muted); }
+.visibility-option b { display: block; font-size: 13.5px; }
+.visibility-option small { display: block; margin-top: 1px; color: var(--muted); font-size: 11.5px; font-weight: 400; line-height: 1.45; }
+.visibility-option:hover { border-color: var(--line-strong); }
+.visibility-option.selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--surface-2)); }
+.visibility-option.selected svg { color: var(--accent); }
+
+.board-hint { flex: 0 0 260px; align-self: flex-start; margin: 14px 0 0; padding: 14px 16px; color: var(--muted); border: 1px dashed var(--line-strong); border-radius: var(--radius); line-height: 1.6; }
+
+@media (max-width: 720px) {
+  .boardbar-root { bottom: 8px; padding: 0 8px; }
+  .boardbar { max-width: 100%; }
+  .boardtab { padding: 7px 11px; }
+}

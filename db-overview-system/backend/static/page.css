@@ -1,0 +1,9 @@
+/* 「權限不足」「已登出」這類單張提示頁共用的樣式（CSP 不允許頁面內嵌 <style>）。 */
+*{box-sizing:border-box}
+body{font-family:Inter,system-ui,-apple-system,'PingFang TC',sans-serif;background:#12163f;background-image:radial-gradient(circle at 15% 12%,rgba(235,103,14,.16) 0%,transparent 45%);background-attachment:fixed;color:#fff;margin:0;min-height:100vh}
+main{max-width:480px;margin:14vh auto;background:rgba(42,53,130,.4);padding:40px;border:1px solid rgba(255,255,255,.14);border-radius:24px;box-shadow:0 24px 70px rgba(0,0,0,.5);text-align:center}
+.brand{font-size:13px;letter-spacing:.12em;color:#eb670e;font-weight:800;text-transform:uppercase;margin-bottom:18px}
+h1{margin:0 0 14px;font-size:28px}
+p{color:#9fa4d1;line-height:1.7;margin:0 0 28px}
+.button{display:block;padding:14px;border-radius:12px;background:linear-gradient(135deg,#eb670e,#b8500b);color:#fff;font-size:16px;font-weight:750;text-decoration:none;margin-top:12px}
+.button.secondary{background:rgba(255,255,255,.04);color:#eb670e;border:1px solid rgba(235,103,14,.4)}

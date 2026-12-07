@@ -1,0 +1,1212 @@
+# enterprise-ai-platform 的唯一 Compose 入口。
+# 各應用與共用基礎設施都由根目錄這一份設定管理。
+name: ai-platform
+
+# 所有服務共用同一份 log 輪替設定：預設的 json-file driver 沒有上限，長期
+# 跑下去 log 檔可能無限成長吃滿磁碟。單一檔案最大 10MB，最多保留 5 個檔案
+# （現正在寫的 +4 個輪替檔），單一服務最多佔用約 50MB log 空間。
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: app_admin
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+      POSTGRES_DB: platform
+      # 只在第一次 initdb（./postgres/data 是空的）時生效：官方映像預設對
+      # 127.0.0.1/::1 用 trust（不驗密碼），這裡改成新產生的 pg_hba.conf
+      # 一律要求 scram-sha-256。已存在的資料目錄不受影響，要改要直接改
+      # postgres/data/pg_hba.conf 再 reload。
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+    # 僅供主機端管理／測試；應用容器透過 Compose 網路連到 postgres:5432。
+    ports:
+      - "${PLATFORM_BIND_ADDRESS:-127.0.0.1}:5432:5432"
+    volumes:
+      - ./postgres/data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app_admin -d platform"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+    restart: unless-stopped
+    # 這個資料庫只存 IAM/PII 的帳號、Session、稽核紀錄，資料量不大，
+    # 1GB 記憶體、1 顆 CPU 綽綽有餘；真的需要更多可以直接調高這兩個數字。
+    mem_limit: 1g
+    mem_reservation: 256m
+    cpus: "1.0"
+    logging: *default-logging
+
+  adminer:
+    # 網頁版資料庫管理工具，僅在 --profile tools 時啟動。
+    # 它與 postgres 位於同一個 Compose 網路，可直接以服務名稱互連。
+    image: adminer
+    profiles: ["tools"]
+    ports:
+      - "${PLATFORM_BIND_ADDRESS:-127.0.0.1}:8081:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: "0.5"
+    logging: *default-logging
+
+  migrate:
+    image: postgres:16
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: platform
+      PGUSER: app_admin
+      PGPASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+      CENTRAL_IAM_DB_PASSWORD: ${CENTRAL_IAM_DB_PASSWORD}
+      PII_DB_PASSWORD: ${PII_DB_PASSWORD}
+      EDUTRACK_DB_PASSWORD: ${EDUTRACK_DB_PASSWORD}
+    volumes:
+      - ./database:/database:ro
+    command: ["sh", "/database/scripts/migrate.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    mem_limit: 256m
+    cpus: "0.5"
+    logging: *default-logging
+
+  backup:
+    # 每天定時 pg_dump 整個 platform 資料庫（gzip 壓縮），存到 ./postgres/backups，
+    # 預設保留 14 天，超過的自動刪除。還原方式見 database/README.md。
+    image: postgres:16
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: platform
+      PGUSER: app_admin
+      PGPASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+      BACKUP_RETENTION_DAYS: "14"
+      BACKUP_INTERVAL_SECONDS: "86400"
+    volumes:
+      - ./database:/database:ro
+      - ./postgres/backups:/backups
+    command: ["sh", "/database/scripts/backup.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: "0.5"
+    logging: *default-logging
+
+  meeting-backup:
+    # 每天定時把 meeting-system/run_history/、meeting-system/knowledge_base/
+    # 打包成 gzip tar，存到 ./meeting-system/backups，預設保留 14 天，超過
+    # 的自動刪除。這兩個目錄是會議系統唯一「正本」等級的資料（逐字稿、正式
+    # 會議紀錄、人工審核過的知識庫）；outputs/ 是處理中的暫存工作區、
+    # uploads/ 已經有音檔保留政策（見 meeting-system/retention.py）在管理，
+    # 都不在這裡的備份範圍內。還原方式見 meeting-system/README.md。
+    #
+    # 借用跟 postgres 相同的 postgres:16 映像檔，只是拿它內建的 Debian
+    # tar/gzip/find 工具，不會連線到資料庫——這個服務完全不碰 PostgreSQL，
+    # 不需要 depends_on postgres。
+    image: postgres:16
+    environment:
+      BACKUP_RETENTION_DAYS: "14"
+      BACKUP_INTERVAL_SECONDS: "86400"
+    volumes:
+      - ./meeting-system/scripts:/scripts:ro
+      - ./meeting-system/run_history:/data/run_history
+      - ./meeting-system/knowledge_base:/data/knowledge_base
+      - ./meeting-system/backups:/backups
+    command: ["sh", "/scripts/backup.sh"]
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: "0.5"
+    logging: *default-logging
+
+  request-backup:
+    # 每天備份需求提報系統：requests.db（用 SQLite 備份 API 取一致的快照，系統寫入中也安全）與 uploads/
+    # 補件附件打包成 request_data_<UTC 時間戳>.tar.gz，存到 ./internal-request-portal/backups，預設保留 14 天，
+    # 超過的自動刪除；備份失敗就不清舊備份。資料與附件資料夾在這個服務裡是唯讀掛載。還原方式見
+    # internal-request-portal/README.md〈資料與備份〉。
+    #
+    # 用需求提報系統自己的映像檔（已經有 Python 與 SQLite），不另外裝任何東西，也不連任何網路服務。
+    build: ./internal-request-portal
+    command: ["python", "backup.py"]
+    environment:
+      REQUEST_SYSTEM_DB: /data/requests.db
+      REQUEST_SYSTEM_UPLOADS: /uploads
+      BACKUP_DIR: /backups
+      BACKUP_RETENTION_DAYS: "14"
+      BACKUP_INTERVAL_SECONDS: "86400"
+    volumes:
+      - ./internal-request-portal/data:/data:ro
+      - ./internal-request-portal/uploads:/uploads:ro
+      - ./internal-request-portal/backups:/backups
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: "0.5"
+    logging: *default-logging
+
+  request-restore:
+    # 還原需求提報系統用（平常不會啟動，`docker compose up` 不會帶起它）：只在手動執行
+    # `docker compose run --rm request-restore python backup.py --restore /backups/<備份檔>` 時才用，
+    # 資料與附件資料夾是可寫的，備份資料夾是唯讀的。步驟與注意事項見 internal-request-portal/README.md〈資料與備份〉。
+    profiles: ["restore"]
+    build: ./internal-request-portal
+    environment:
+      REQUEST_SYSTEM_DB: /data/requests.db
+      REQUEST_SYSTEM_UPLOADS: /uploads
+      BACKUP_DIR: /backups
+    volumes:
+      - ./internal-request-portal/data:/data
+      - ./internal-request-portal/uploads:/uploads
+      - ./internal-request-portal/backups:/backups:ro
+    restart: "no"
+    mem_limit: 256m
+    cpus: "0.5"
+    logging: *default-logging
+
+  central-iam:
+    build: ./central-iam
+    env_file:
+      - ./central-iam/.env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: platform
+      DB_USER: central_iam_svc
+      DB_PASSWORD: ${CENTRAL_IAM_DB_PASSWORD}
+      # 瀏覽器看得到的網址一律跟著 PLATFORM_PUBLIC_HOST 走，蓋掉
+      # central-iam/.env 裡的舊值——換部署環境只需要改根目錄 .env 這一個值。
+      # 這個變數只能是純主機名稱／IP（不含 http:// 也不含 port），因為同一個
+      # 值也會被組進其他 URL 裡；跟 PLATFORM_BIND_ADDRESS 分開是因為
+      # Docker port 綁定一定要是真的 IP（或 0.0.0.0），沒辦法用 app-server
+      # 這種主機名稱，但瀏覽器看的網址完全可以用主機名稱。
+      #
+      # PLATFORM_PUBLIC_SCHEME／PLATFORM_IAM_PUBLIC_PORT 預設值維持跟現在
+      # 完全一樣（http、8000），本機直接測試不受影響。公司伺服器裝了
+      # deploy/nginx/ 之後，在根目錄 .env 把這兩個改成 https／8443，
+      # 各系統看到的網址就會自動變成走 Nginx 的 HTTPS 網址，不用再進來改
+      # 這個檔案。
+      IAM_ISSUER: ${PLATFORM_PUBLIC_SCHEME:-http}://${PLATFORM_PUBLIC_HOST:-127.0.0.1}:${PLATFORM_IAM_PUBLIC_PORT:-8000}
+      # Secure Cookie 只能在 HTTPS 底下用，本機純 HTTP 測試若被設成 true
+      # 會直接登入不了，所以預設維持 false；公司伺服器在根目錄 .env 設
+      # PLATFORM_COOKIE_SECURE=true 才會生效，各系統的 .env 不用個別改。
+      IAM_COOKIE_SECURE: ${PLATFORM_COOKIE_SECURE:-false}
+      # 系統總覽頁「開啟會議系統／PII」的連結，app.py 會依使用者這次
+      # 實際打的網址（app-server 或 IP 都可以）動態組出來，這裡只需要告訴它
+      # 另外兩個系統的 port；跟 admin_cli.py sync-redirect-uris 註冊
+      # redirect_uri 用的是同一組變數，兩邊只要改一個地方就會一起對上。
+      PLATFORM_MEETING_PUBLIC_PORT: ${PLATFORM_MEETING_PUBLIC_PORT:-8001}
+      PLATFORM_PII_PUBLIC_PORT: ${PLATFORM_PII_PUBLIC_PORT:-8002}
+      PLATFORM_CRM_PUBLIC_PORT: ${PLATFORM_CRM_PUBLIC_PORT:-5173}
+      CRM_IAM_CLIENT_SECRET: ${CRM_IAM_CLIENT_SECRET:-}
+      PLATFORM_EDUTRACK_PUBLIC_PORT: ${PLATFORM_EDUTRACK_PUBLIC_PORT:-8003}
+      PLATFORM_REQUEST_PORTAL_PUBLIC_PORT: ${PLATFORM_REQUEST_PORTAL_PUBLIC_PORT:-8004}
+      PLATFORM_RAG_SYSTEM_PUBLIC_PORT: ${PLATFORM_RAG_SYSTEM_PUBLIC_PORT:-8005}
+      # admin_cli.py register-edutrack 用（比照 CRM_IAM_CLIENT_SECRET 的做法，
+      # 避免 client secret 出現在 shell history／process 參數裡）；同一個值也要
+      # 放進下面 edutrack-system 服務的 OAUTH_CLIENT_SECRET。
+      EDUTRACK_IAM_CLIENT_SECRET: ${EDUTRACK_IAM_CLIENT_SECRET:-}
+      REQUEST_PORTAL_IAM_CLIENT_SECRET: ${REQUEST_PORTAL_IAM_CLIENT_SECRET:-}
+      # admin_cli.py register-rag-system 用；同一個值也要放進下面 rag-system
+      # 服務的 RAG_SYSTEM_IAM_CLIENT_SECRET。
+      RAG_SYSTEM_IAM_CLIENT_SECRET: ${RAG_SYSTEM_IAM_CLIENT_SECRET:-}
+      # 資料庫總覽（只開放給中央平台管理者）：公開 port 給 /portal 組卡片連結、
+      # redirect_uri 註冊用；secret 給 admin_cli.py register-db-overview，同一個
+      # 值也要放進下面 db-overview-system 服務的同名變數。
+      PLATFORM_DB_OVERVIEW_PUBLIC_PORT: ${PLATFORM_DB_OVERVIEW_PUBLIC_PORT:-8007}
+      DB_OVERVIEW_IAM_CLIENT_SECRET: ${DB_OVERVIEW_IAM_CLIENT_SECRET:-}
+      # MK_Dashboard（行銷課專案進度）：公開 port 給 /portal 組卡片連結與 redirect_uri 註冊；
+      # secret 給 admin_cli.py register-mk-dashboard，同一個值也要放進下面 mk-dashboard-system 服務。
+      PLATFORM_MK_DASHBOARD_PUBLIC_PORT: ${PLATFORM_MK_DASHBOARD_PUBLIC_PORT:-8008}
+      MK_DASHBOARD_IAM_CLIENT_SECRET: ${MK_DASHBOARD_IAM_CLIENT_SECRET:-}
+      # 額度監控（token-tracker）：公開 port 給 /portal 組卡片連結、通知連結與 redirect_uri 註冊；
+      # secret 給 admin_cli.py register-token-tracker，同一個值也要放進下面 token-tracker 服務。
+      PLATFORM_TOKEN_TRACKER_PUBLIC_PORT: ${PLATFORM_TOKEN_TRACKER_PUBLIC_PORT:-8010}
+      TOKEN_TRACKER_IAM_CLIENT_SECRET: ${TOKEN_TRACKER_IAM_CLIENT_SECRET:-}
+      # 工具間助理（assistant）：公開 port 給組連結與 redirect_uri 註冊；secret 給 admin_cli.py register-assistant，
+      # 同一個值也要放進下面 assistant-system 服務。
+      PLATFORM_ASSISTANT_PUBLIC_PORT: ${PLATFORM_ASSISTANT_PUBLIC_PORT:-8011}
+      ASSISTANT_IAM_CLIENT_SECRET: ${ASSISTANT_IAM_CLIENT_SECRET:-}
+      # 管理部 TODO（todo-system，原「施工進度」）：公開 port 給 /portal 組卡片連結與 redirect_uri 註冊；
+      # secret 給 admin_cli.py register-todo，同一個值也要放進下面 todo-system 服務。
+      PLATFORM_TODO_PUBLIC_PORT: ${PLATFORM_TODO_PUBLIC_PORT:-8009}
+      TODO_IAM_CLIENT_SECRET: ${TODO_IAM_CLIENT_SECRET:-}
+      # 運算中心（Gateway 管理介面，只開放給被授予 compute:admin 的管理者）：公開 port
+      # 給 /portal 組卡片連結、redirect_uri 註冊用；secret 給 admin_cli.py
+      # register-compute-center，同一個值也會傳給下面 compute-center 服務。
+      PLATFORM_COMPUTE_CENTER_PUBLIC_PORT: ${PLATFORM_COMPUTE_CENTER_PUBLIC_PORT:-8090}
+      COMPUTE_CENTER_IAM_CLIENT_SECRET: ${COMPUTE_CENTER_IAM_CLIENT_SECRET:-}
+      # /portal 歡迎卡片顯示「這個人自己的會議分析工作進度」，central-iam
+      # 要主動打會議系統的內部 API 去查——跟前面幾個 PLATFORM_*_PUBLIC_PORT
+      # 不同，那些是組給瀏覽器點的網址，這裡是容器網路內部服務對服務直連，
+      # 服務名稱 meeting-system 在同一個 Compose 網路裡本來就能解析，不需要
+      # 對外映射的 port。MEETING_INTERNAL_API_KEY 要跟下面 meeting-system
+      # 服務裡的同名變數填一模一樣的值（根目錄 .env 存一份，兩邊環境變數
+      # 各自引用），沒填的話這個小工具就悄悄不顯示，不影響其他功能。
+      MEETING_INTERNAL_URL: http://meeting-system:8001
+      MEETING_INTERNAL_API_KEY: ${MEETING_INTERNAL_API_KEY:-}
+      # 插隊交換 priority 生效時，central-iam 要通知去識別化系統「已經送出去
+      # 的 Gateway 請求」也套用新 priority——跟上面 MEETING_INTERNAL_URL／
+      # MEETING_INTERNAL_API_KEY 同一套內部服務對服務直連＋共用密鑰的作法，
+      # PII_INTERNAL_API_KEY 要跟下面 pii-system 服務裡的同名變數填
+      # 一模一樣的值。
+      PII_INTERNAL_URL: http://pii-system:8002
+      PII_INTERNAL_API_KEY: ${PII_INTERNAL_API_KEY:-}
+      # 選填：讀取 Gateway /v2/tasks/summary 的獨立 queue:read 服務金鑰；
+      # 只能看等待／執行中聚合數字，不具有 Gateway 管理權限。Gateway 現在就是下面的
+      # compute-center 服務，所以網址預設走容器網路內部直連；金鑰（同一個根目錄 .env 值，
+      # 兩邊都會讀到）沒填時這個狀態列悄悄不顯示。Gateway 還在別台主機時才需要覆寫網址。
+      GATEWAY_QUEUE_URL: ${GATEWAY_QUEUE_URL:-http://compute-center:8090}
+      GATEWAY_QUEUE_READ_API_KEY: ${GATEWAY_QUEUE_READ_API_KEY:-}
+    ports:
+      - "${PLATFORM_BIND_ADDRESS:-127.0.0.1}:8000:8000"
+    volumes:
+      - ./central-iam/data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    # 純 FastAPI + PostgreSQL 查詢，沒有 AI 運算，512MB 記憶體很夠用。
+    mem_limit: 512m
+    cpus: "1.0"
+    logging: *default-logging
+
+  meeting-system:
+    build: ./meeting-system
+    env_file:
+      - ./meeting-system/.env
+    environment:
+      IAM_INTERNAL_URL: http://central-iam:8000
+      OLLAMA_HOST: ${OLLAMA_DOCKER_URL:-http://host.docker.internal:11434}
+      # gateway.py 現在會依使用者這次實際打的網址（app-server 或 IP 都可以）
+      # 動態組出「跳轉去中央 IAM」「回撥網址」，不再需要寫死的
+      # IAM_PUBLIC_URL／IAM_CALLBACK_URL／MEETING_PUBLIC_URL；只需要告訴它
+      # 中央 IAM 對外的 port。
+      PLATFORM_IAM_PUBLIC_PORT: ${PLATFORM_IAM_PUBLIC_PORT:-8000}
+      MEETING_COOKIE_SECURE: ${PLATFORM_COOKIE_SECURE:-false}
+      # 驗證「/meeting/api/internal/user-status 這個呼叫真的是 central-iam
+      # 打來的」，要跟上面 central-iam 服務裡的同名變數填一模一樣的值，
+      # 見那邊的說明。
+      MEETING_INTERNAL_API_KEY: ${MEETING_INTERNAL_API_KEY:-}
+      # meeting-system 主動把知識庫鏡像一份到 rag-system（Phase 2 Slice 1），
+      # 預設關閉（見 meeting-system/.env 的 RAG_MIRROR_ENABLED）；rag-system
+      # 不在時也不能影響會議系統本身運作，因此故意不加 depends_on:
+      # rag-system，只當作 best-effort 的背景推送。金鑰要跟下面 rag-system
+      # 服務裡的 RAG_MEETING_SYSTEM_KEY 填一模一樣的值。
+      RAG_SYSTEM_INTERNAL_URL: http://rag-system:8005
+      RAG_MEETING_SYSTEM_KEY: ${RAG_MEETING_SYSTEM_KEY:-}
+      # 反方向：rag-system 的管理介面呼叫回這裡新增/修改/刪除知識用
+      # （Phase 2b Slice 2），跟上面 RAG_MEETING_SYSTEM_KEY 是相反方向、
+      # 獨立一把金鑰，要跟下面 rag-system 服務裡的同名變數填一模一樣的值。
+      MEETING_KNOWLEDGE_WRITE_API_KEY: ${MEETING_KNOWLEDGE_WRITE_API_KEY:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${PLATFORM_BIND_ADDRESS:-127.0.0.1}:8001:8001"
+    volumes:
+      - ./meeting-system/outputs:/app/outputs
+      - ./meeting-system/uploads:/app/uploads
+      - ./meeting-system/prompts:/app/prompts
+      - ./meeting-system/context_pack:/app/context_pack
+      - ./meeting-system/knowledge_base:/app/knowledge_base
+      - ./meeting-system/run_history:/app/run_history
+      - ./meeting-system/user_state:/app/user_state
+      - ./meeting-system/config.yaml:/app/config.yaml
+      - ./meeting-system/admin_audit.log:/app/admin_audit.log
+      - ./meeting-system/rag_shadow_query.log:/app/rag_shadow_query.log
+    restart: unless-stopped
+    depends_on:
+      central-iam:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8001/health >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    # 這個服務吃最多資源：Faster-Whisper／Breeze ASR 轉錄 + Ollama 摘要，
+    # 而且 MEETING_MAX_CONCURRENT_JOBS 份工作是同時各自載入一份模型。預設
+    # 8GB／4 顆 CPU 是抓「WHISPER_MODEL_SIZE=small、同時 2 個工作」的粗估值，
+    # 換更大的模型或調高並發數，一定要跟著調高 MEETING_MEM_LIMIT／
+    # MEETING_CPUS（根目錄 .env），不然真的有大檔案要跑時會被 OOM Kill。
+    mem_limit: ${MEETING_MEM_LIMIT:-8g}
+    cpus: "${MEETING_CPUS:-4.0}"
+    logging: *default-logging
+
+  pii-system:
+    build: ./pii-system
+    env_file:
+      - ./pii-system/.env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: platform
+      DB_USER: pii_svc
+      DB_PASSWORD: ${PII_DB_PASSWORD}
+      IAM_INTERNAL_URL: http://central-iam:8000
+      OLLAMA_URL: ${OLLAMA_DOCKER_URL:-http://host.docker.internal:11434}
+      # main.py 現在會依使用者這次實際打的網址（app-server 或 IP 都可以）
+      # 動態組出「跳轉去中央 IAM」「回撥網址」，不再需要寫死的
+      # IAM_URL／OAUTH_REDIRECT_URI；只需要告訴它中央 IAM 對外的 port。
+      PLATFORM_IAM_PUBLIC_PORT: ${PLATFORM_IAM_PUBLIC_PORT:-8000}
+      SECURE_COOKIE: ${PLATFORM_COOKIE_SECURE:-false}
+      # 驗證「/api/internal/queue/priority-changed 這個呼叫真的是 central-iam
+      # 打來的」，要跟上面 central-iam 服務裡的同名變數填一模一樣的值，
+      # 見那邊的說明。
+      PII_INTERNAL_API_KEY: ${PII_INTERNAL_API_KEY:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${PLATFORM_BIND_ADDRESS:-127.0.0.1}:8002:8002"
+    volumes:
+      - ./pii-system/data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8002/health >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+    depends_on:
+      central-iam:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    # 資料集目前整批載進記憶體處理（見 backend/main.py 的 in-memory
+    # cache），大檔案會直接吃掉對應大小的記憶體。預設 2GB 是抓一般 Excel/
+    # CSV 匯出檔的粗估值，遇到常態性更大的資料集要跟著調高
+    # PII_MEM_LIMIT（根目錄 .env），並參考下面關於上傳大小上限的說明。
+    mem_limit: ${PII_MEM_LIMIT:-2g}
+    cpus: "${PII_CPUS:-2.0}"
+    logging: *default-logging
+
+  edutrack-system:
+    build: ./edutrack-system
+    env_file:
+      - ./edutrack-system/.env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: platform
+      DB_USER: edutrack_svc
+      DB_PASSWORD: ${EDUTRACK_DB_PASSWORD}
+      IAM_INTERNAL_URL: http://central-iam:8000
+      # main.py 依使用者這次實際打的網址動態組出跳轉去中央 IAM／回撥網址，
+      # 只需要告訴它中央 IAM 對外的 port（跟 admin_cli.py sync-redirect-uris
+      # 用的是同一組變數，兩邊只要改一個地方就會一起對上）。
+      PLATFORM_IAM_PUBLIC_PORT: ${PLATFORM_IAM_PUBLIC_PORT:-8000}
+      EDUTRACK_CLIENT_ID: edutrack
+      EDUTRACK_CLIENT_SECRET: ${EDUTRACK_IAM_CLIENT_SECRET:-}
+      # 訓練紀錄的日期同步到員工本人的中央 IAM 行事曆（工具間首頁的「行程總覽」）；設 false 停止。
+      EDUTRACK_CALENDAR_SYNC_ENABLED: ${EDUTRACK_CALENDAR_SYNC_ENABLED:-true}
+      SECURE_COOKIE: ${PLATFORM_COOKIE_SECURE:-false}
+    ports:
+      - "${PLATFORM_BIND_ADDRESS:-127.0.0.1}:8003:8003"
+    volumes:
+      - ./edutrack-system/data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8003/health >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+    depends_on:
+      central-iam:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    # 純 FastAPI + PostgreSQL 查詢 + 偶爾的 PDF/Excel 產出，沒有 AI 運算，
+    # 512MB 記憶體很夠用（跟 central-iam 同量級）。
+    mem_limit: ${EDUTRACK_MEM_LIMIT:-512m}
+    cpus: "${EDUTRACK_CPUS:-1.0}"
+    logging: *default-logging
+
+  internal-request-portal:
+    build: ./internal-request-portal
+    env_file:
+      - ./internal-request-portal/.env
+    environment:
+      REQUEST_SYSTEM_HOST: 0.0.0.0
+      REQUEST_SYSTEM_PORT: "8004"
+      REQUEST_SYSTEM_DB: /app/data/requests.db
+      REQUEST_SYSTEM_UPLOADS: /app/uploads
+      IAM_INTERNAL_URL: http://central-iam:8000
+      PLATFORM_IAM_PUBLIC_PORT: ${PLATFORM_IAM_PUBLIC_PORT:-8000}
+      REQUEST_PORTAL_CLIENT_ID: internal-request-portal
+      REQUEST_PORTAL_CLIENT_SECRET: ${REQUEST_PORTAL_IAM_CLIENT_SECRET:-}
+      REQUEST_PORTAL_GATEWAY_SECRET: ${REQUEST_PORTAL_GATEWAY_SECRET:-}
+      # 付費 AI 工具申請的使用期間同步到申請人的中央 IAM 行事曆（工具間首頁的「行程總覽」）；設 false 停止。
+      REQUEST_PORTAL_CALENDAR_SYNC_ENABLED: ${REQUEST_PORTAL_CALENDAR_SYNC_ENABLED:-true}
+      SECURE_COOKIE: ${PLATFORM_COOKIE_SECURE:-false}
+      # 管理部 TODO（todo-system）讀取「已列入排程」需求用的共用金鑰（同一個值也要放進 todo-system 服務）。
+      # 沒設定就不開放 /internal/todo/*（回 404），需求提報系統其他功能完全不受影響。
+      TODO_REQUEST_SYNC_KEY: ${TODO_REQUEST_SYNC_KEY:-}
+    ports:
+      - "${PLATFORM_BIND_ADDRESS:-127.0.0.1}:8004:8004"
+    volumes:
+      - ./internal-request-portal/data:/app/data
+      - ./internal-request-portal/uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8004/health', timeout=3).read()"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+    depends_on:
+      central-iam:
+        condition: service_healthy
+    mem_limit: ${REQUEST_PORTAL_MEM_LIMIT:-512m}
+    cpus: "${REQUEST_PORTAL_CPUS:-1.0}"
+    logging: *default-logging
+
+  # rag-migrate 是 rag-system 完全獨立、自成一套的 migration 管線（自己的
+  # migrations/、自己的 schema_migrations 追蹤表，都在 rag_system schema
+  # 裡），刻意不共用上面的 migrate 服務／database/migrations/——這樣
+  # rag-system 的 migration 出錯，只會擋住 rag-system 自己，不會連累
+  # central-iam／meeting-system／pii-system／edutrack-system。因此
+  # 這裡只 depends_on postgres，跟 migrate 服務彼此平行、互不依賴。
+  rag-migrate:
+    image: postgres:16
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: platform
+      PGUSER: app_admin
+      PGPASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+      RAG_SYSTEM_DB_PASSWORD: ${RAG_SYSTEM_DB_PASSWORD}
+    volumes:
+      - ./rag-system/migrations:/rag-migrations:ro
+      - ./rag-system/scripts:/rag-scripts:ro
+    command: ["sh", "/rag-scripts/migrate.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    mem_limit: 256m
+    cpus: "0.5"
+    logging: *default-logging
+
+  rag-system:
+    build: ./rag-system
+    env_file:
+      - ./rag-system/.env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: platform
+      DB_USER: rag_system_svc
+      DB_PASSWORD: ${RAG_SYSTEM_DB_PASSWORD}
+      # 向量（embedding）走 /api/embeddings：客體 Worker 要有這條路由（重新部署過客體才有），或直接用真正的 Ollama／下面選用的
+      # ollama-embed。其他系統改走運算中心、OLLAMA_DOCKER_URL 指到運算中心時，RAG 要用 RAG_OLLAMA_URL 另外指定；沒設就沿用 OLLAMA_DOCKER_URL。
+      OLLAMA_URL: ${RAG_OLLAMA_URL:-${OLLAMA_DOCKER_URL:-http://host.docker.internal:11434}}
+      # 每個呼叫端一把專屬金鑰，比照 MEETING_INTERNAL_API_KEY 的根目錄 .env
+      # 單一來源作法；meeting-system/pii-system 要實際呼叫 rag-system
+      # 時，各自的 compose 服務也要讀到同一個值（屬於 Phase 2 整合工作，
+      # 不在這次範圍內）。
+      RAG_MEETING_SYSTEM_KEY: ${RAG_MEETING_SYSTEM_KEY:-}
+      RAG_PII_SYSTEM_KEY: ${RAG_PII_SYSTEM_KEY:-}
+      # Phase 2b Slice 1：/admin 頁面改成需要 central-iam OAuth 登入，比照
+      # edutrack-system 服務同一組變數的作法。IAM_INTERNAL_URL 用容器網路
+      # 服務名稱直連，不對外開 port；PLATFORM_IAM_PUBLIC_PORT 給瀏覽器導向
+      # /authorize 用；RAG_SYSTEM_IAM_CLIENT_SECRET 要跟上面 central-iam
+      # 服務裡的同名變數填一模一樣的值。
+      IAM_INTERNAL_URL: http://central-iam:8000
+      PLATFORM_IAM_PUBLIC_PORT: ${PLATFORM_IAM_PUBLIC_PORT:-8000}
+      RAG_SYSTEM_IAM_CLIENT_SECRET: ${RAG_SYSTEM_IAM_CLIENT_SECRET:-}
+      # 簽章本機 session cookie 用，只有 rag-system 自己知道，不跟其他子
+      # 系統共用（比照 MEETING_GATEWAY_SECRET／EDUTRACK_GATEWAY_SECRET）。
+      RAG_SYSTEM_GATEWAY_SECRET: ${RAG_SYSTEM_GATEWAY_SECRET:-}
+      SECURE_COOKIE: ${PLATFORM_COOKIE_SECURE:-false}
+      # Phase 2b Slice 2：反向寫入代理，管理介面對 meeting-system 來源的
+      # collection 做新增/修改/刪除時，呼叫回 meeting-system 這支內部 API。
+      # 容器網路服務名稱直連，不對外開 port；金鑰要跟上面 meeting-system
+      # 服務裡的同名變數填一模一樣的值。
+      MEETING_SYSTEM_INTERNAL_URL: http://meeting-system:8001
+      MEETING_KNOWLEDGE_WRITE_API_KEY: ${MEETING_KNOWLEDGE_WRITE_API_KEY:-}
+      # 管理部 TODO 是另一個來源系統（系統名稱就是它在中央 IAM 的 client_id「todo」）：RAG_TODO_SYSTEM_KEY 是 TODO 推送與查詢用的
+      # 金鑰（要跟 todo-system 服務裡 TODO_RAG_SYSTEM_KEY 同一個值）；管理者在 RAG 整理管理部知識庫時，RAG 用
+      # TODO_KNOWLEDGE_WRITE_API_KEY 呼叫回 todo-system（容器網路直連；兩邊填一模一樣的值）。沒填就是不啟用。
+      RAG_TODO_SYSTEM_KEY: ${RAG_TODO_SYSTEM_KEY:-}
+      # 工具間助理（client_id「assistant」）以提問者身分查詢用的金鑰；助理服務裡的 ASSISTANT_RAG_SYSTEM_KEY 填同一個值。沒填＝不接入。
+      RAG_ASSISTANT_SYSTEM_KEY: ${RAG_ASSISTANT_SYSTEM_KEY:-}
+      # 建議問題（工具間助理 V1-S6-01）：背景替「對系統開放給助理」的知識庫文件產生答得出來的問題。要 AI 連線三項都填才會動
+      # （網址與金鑰填運算中心的；沒填＝不產生，助理就沒有建議問題，其他功能不受影響）。優先權數字越大越不急，預設排最後。
+      RAG_SUGGEST_LLM_URL: ${RAG_SUGGEST_LLM_URL:-}
+      RAG_SUGGEST_LLM_API_KEY: ${RAG_SUGGEST_LLM_API_KEY:-}
+      RAG_SUGGEST_MODEL: ${RAG_SUGGEST_MODEL:-}
+      RAG_SUGGEST_PRIORITY: ${RAG_SUGGEST_PRIORITY:-5000}
+      TODO_SYSTEM_INTERNAL_URL: http://todo-system:8009
+      TODO_KNOWLEDGE_WRITE_API_KEY: ${TODO_KNOWLEDGE_WRITE_API_KEY:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${PLATFORM_BIND_ADDRESS:-127.0.0.1}:8005:8005"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8005/livez >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+    depends_on:
+      rag-migrate:
+        condition: service_completed_successfully
+    # 純 FastAPI + PostgreSQL 查詢 + 偶爾呼叫 Ollama，沒有 in-process 的 ML
+    # 模型，比照 central-iam／edutrack-system 的輕量級。
+    mem_limit: ${RAG_SYSTEM_MEM_LIMIT:-512m}
+    cpus: "${RAG_SYSTEM_CPUS:-1.0}"
+    logging: *default-logging
+
+  # ollama-embed：只給 RAG 做向量（embedding）用的小型 Ollama。運算中心 Gateway 沒有 /api/embeddings（回 404），
+  # 沒有其他 Ollama 可用時，用這個：選用（profile "embedding"），在根目錄 .env 設 COMPOSE_PROFILES=embedding 與
+  # RAG_OLLAMA_URL=http://ollama-embed:11434 才會啟用；只在容器網路內可連，不開對外 port。
+  # 第一次要下載模型（約 270 MB，要能連外網）：docker compose exec ollama-embed ollama pull nomic-embed-text；
+  # 模型存在 ./ollama-embed/models，之後不用再下載。只做向量、不跑任何對話模型，CPU 就夠。
+  ollama-embed:
+    image: ollama/ollama:0.5.7
+    profiles: ["embedding"]
+    volumes:
+      - ./ollama-embed/models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      timeout: 10s
+      retries: 8
+      start_period: 15s
+    restart: unless-stopped
+    mem_limit: ${OLLAMA_EMBED_MEM_LIMIT:-2g}
+    cpus: "${OLLAMA_EMBED_CPUS:-2.0}"
+    logging: *default-logging
+
+  # db-overview-migrate 是資料庫總覽自己獨立的 migration 管線（比照 rag-migrate）：
+  # 自己的 migrations/、自己的追蹤表 db_overview.schema_migrations；每次也會重跑
+  # 兩組專用資料庫帳號的建立（輪替密碼不需要新 migration）。它出錯只會擋住資料庫總覽。
+  db-overview-migrate:
+    image: postgres:16
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: platform
+      PGUSER: app_admin
+      PGPASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+      DB_OVERVIEW_DB_PASSWORD: ${DB_OVERVIEW_DB_PASSWORD}
+      DB_OVERVIEW_LOG_DB_PASSWORD: ${DB_OVERVIEW_LOG_DB_PASSWORD}
+    volumes:
+      - ./db-overview-system/migrations:/db-overview-migrations:ro
+      - ./db-overview-system/sql:/db-overview-sql:ro
+      - ./db-overview-system/scripts:/db-overview-scripts:ro
+    command: ["sh", "/db-overview-scripts/migrate.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    mem_limit: 256m
+    cpus: "0.5"
+    logging: *default-logging
+
+  # db-overview-grants 把「敏感欄位遮罩」落實成資料庫權限：只對唯讀帳號授予非敏感
+  # 欄位的 SELECT（政策在 db-overview-system/backend/masking.py）。要等所有子系統的
+  # migration 都跑完才執行（新資料表、新欄位才看得到），每次 up 都會重跑；
+  # 沒跑到的新欄位預設就是讀不到，不會多露出資料。
+  db-overview-grants:
+    build: ./db-overview-system
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: platform
+      PGUSER: app_admin
+      PGPASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+      DB_USER: db_overview_svc
+    command: ["python", "scripts/sync_masking_grants.py"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      rag-migrate:
+        condition: service_completed_successfully
+      db-overview-migrate:
+        condition: service_completed_successfully
+      mk-dashboard-migrate:
+        condition: service_completed_successfully
+      todo-migrate:
+        condition: service_completed_successfully
+      token-tracker-migrate:
+        condition: service_completed_successfully
+      assistant-migrate:
+        condition: service_completed_successfully
+    restart: "no"
+    mem_limit: 256m
+    cpus: "0.5"
+    logging: *default-logging
+
+  # 資料庫總覽：給中央平台管理者看各子系統的資料庫結構與資料內容（敏感欄位遮罩、
+  # 每次查看留紀錄）。登入走 central-iam，只有 iam:admin／iam:super_admin 進得去。
+  # 用唯讀帳號讀資料、另一組紀錄帳號寫檢視紀錄；紀錄寫不進去就不提供資料內容。
+  # 設定全部來自根目錄 .env，沒有自己的 .env 檔。
+  db-overview-system:
+    build: ./db-overview-system
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: platform
+      DB_USER: db_overview_svc
+      DB_PASSWORD: ${DB_OVERVIEW_DB_PASSWORD}
+      LOG_DB_USER: db_overview_log_svc
+      LOG_DB_PASSWORD: ${DB_OVERVIEW_LOG_DB_PASSWORD}
+      # 登入走 central-iam（比照 rag-system）：IAM_INTERNAL_URL 用容器網路直連，
+      # PLATFORM_IAM_PUBLIC_PORT 給瀏覽器導向 /authorize 用；secret 要跟上面
+      # central-iam 服務裡的同名變數填一模一樣的值。
+      IAM_INTERNAL_URL: http://central-iam:8000
+      PLATFORM_IAM_PUBLIC_PORT: ${PLATFORM_IAM_PUBLIC_PORT:-8000}
+      DB_OVERVIEW_IAM_CLIENT_SECRET: ${DB_OVERVIEW_IAM_CLIENT_SECRET:-}
+      # 簽章本機 session cookie 用，只有這個服務自己知道；沒設定時每次啟動隨機產生
+      # （重啟後需要重新登入）。
+      DB_OVERVIEW_GATEWAY_SECRET: ${DB_OVERVIEW_GATEWAY_SECRET:-}
+      SECURE_COOKIE: ${PLATFORM_COOKIE_SECURE:-false}
+      # 每日統計與結構異動（第三期，寫入走上面的紀錄帳號）：預設開啟，每天過了 3 點記錄一次
+      # （第一次啟動立刻記一次當起點）；結構有變動才多一筆異動紀錄。要停就設 false。
+      DB_OVERVIEW_SNAPSHOT_ENABLED: ${DB_OVERVIEW_SNAPSHOT_ENABLED:-true}
+      DB_OVERVIEW_SNAPSHOT_HOUR: ${DB_OVERVIEW_SNAPSHOT_HOUR:-3}
+      # 備份狀態與磁碟提醒的門檻（第四期）：備份服務每 24 小時一次，最新一份超過 36 小時沒有新的就提醒。
+      DB_OVERVIEW_BACKUP_STALE_HOURS: ${DB_OVERVIEW_BACKUP_STALE_HOURS:-36}
+      DB_OVERVIEW_DISK_WARN_PERCENT: ${DB_OVERVIEW_DISK_WARN_PERCENT:-15}
+      # 其他資料來源：目前只有 CRM（結構模式：只看資料表、欄位、關聯、筆數與容量，
+      # 不提供資料內容）。DB_OVERVIEW_SOURCES 留空就完全不連線；要啟用（設成 crm）之前，
+      # 先照 db-overview-system/README.md 在 CRM 資料庫建好唯讀帳號，並讓 CRM 的資料庫
+      # 容器接到 ai-platform_default 網路。CRM 連不上時只有它那一塊顯示「無法連線」。
+      DB_OVERVIEW_SOURCES: ${DB_OVERVIEW_SOURCES:-}
+      SOURCE_CRM_LABEL: CRM
+      SOURCE_CRM_HOST: ${DB_OVERVIEW_CRM_HOST:-crm-crm-postgres-1}
+      SOURCE_CRM_PORT: ${DB_OVERVIEW_CRM_PORT:-5432}
+      SOURCE_CRM_DB: ${DB_OVERVIEW_CRM_DB:-crm_db}
+      SOURCE_CRM_USER: ${DB_OVERVIEW_CRM_USER:-db_overview_ro}
+      SOURCE_CRM_PASSWORD: ${DB_OVERVIEW_CRM_PASSWORD:-}
+    ports:
+      - "${PLATFORM_BIND_ADDRESS:-127.0.0.1}:8007:8007"
+    # 檔案型資料與備份狀態（第四期）：需求提報系統與會議系統的檔案資料夾、備份檔資料夾，全部唯讀掛進
+    # 總覽，只用來量檔案數與大小、看備份檔的時間與大小，不讀任何檔案的內容（程式沒有讀檔案內容的路徑）。
+    # 每一行對應 db-overview-system/backend/file_sources.py 的一筆（tests 會比對）；要多看一個資料夾，
+    # 兩邊各補一筆，並維持 :ro。
+    volumes:
+      - ./internal-request-portal/data:/mnt/files/request-data:ro
+      - ./internal-request-portal/uploads:/mnt/files/request-uploads:ro
+      - ./meeting-system/run_history:/mnt/files/meeting-run-history:ro
+      - ./meeting-system/knowledge_base:/mnt/files/meeting-knowledge-base:ro
+      - ./meeting-system/uploads:/mnt/files/meeting-uploads:ro
+      - ./meeting-system/outputs:/mnt/files/meeting-outputs:ro
+      - ./postgres/backups:/mnt/files/backups-postgres:ro
+      - ./meeting-system/backups:/mnt/files/backups-meeting:ro
+      - ./internal-request-portal/backups:/mnt/files/backups-request:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8007/health >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+    depends_on:
+      db-overview-grants:
+        condition: service_completed_successfully
+    # 純 FastAPI + 目錄查詢，負載很輕。
+    mem_limit: ${DB_OVERVIEW_MEM_LIMIT:-256m}
+    cpus: "${DB_OVERVIEW_CPUS:-0.5}"
+    logging: *default-logging
+
+  # mk-dashboard-migrate 是 MK_Dashboard（行銷課專案進度）自己獨立的 migration 管線（比照
+  # rag-migrate／db-overview-migrate）：自己的 migrations/、自己的追蹤表
+  # mk_dashboard.schema_migrations；每次也會重跑應用程式資料庫帳號的建立（輪替密碼不需要
+  # 新 migration）。MK_DASHBOARD_DB_PASSWORD 沒設時會略過（結束代碼 0），不擋其他系統。
+  mk-dashboard-migrate:
+    image: postgres:16
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: platform
+      PGUSER: app_admin
+      PGPASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+      MK_DASHBOARD_DB_PASSWORD: ${MK_DASHBOARD_DB_PASSWORD:-}
+    volumes:
+      - ./mk-dashboard-system/migrations:/mk-dashboard-migrations:ro
+      - ./mk-dashboard-system/sql:/mk-dashboard-sql:ro
+      - ./mk-dashboard-system/scripts:/mk-dashboard-scripts:ro
+    command: ["sh", "/mk-dashboard-scripts/migrate.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    mem_limit: 256m
+    cpus: "0.5"
+    logging: *default-logging
+
+  # 行銷課專案管理平台：全部門共用的專案、任務與人力配置追蹤。登入走 central-iam，
+  # 需要 MK_Dashboard:user（一般成員）或 MK_Dashboard:admin（主管）角色。
+  # 用專用資料庫帳號 mk_dashboard_svc 讀寫自己的 mk_dashboard schema；資料庫總覽看得到它。
+  # 設定全部來自根目錄 .env，沒有自己的 .env 檔。
+  mk-dashboard-system:
+    build: ./mk-dashboard-system
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: platform
+      DB_USER: mk_dashboard_svc
+      DB_PASSWORD: ${MK_DASHBOARD_DB_PASSWORD:-}
+      # 登入走 central-iam（比照 rag-system／db-overview）：IAM_INTERNAL_URL 用容器網路直連，
+      # PLATFORM_IAM_PUBLIC_PORT 給瀏覽器導向 /authorize 用；secret 要跟 central-iam 服務裡的
+      # 同名變數填一模一樣的值。
+      IAM_INTERNAL_URL: http://central-iam:8000
+      PLATFORM_IAM_PUBLIC_PORT: ${PLATFORM_IAM_PUBLIC_PORT:-8000}
+      MK_DASHBOARD_IAM_CLIENT_SECRET: ${MK_DASHBOARD_IAM_CLIENT_SECRET:-}
+      # 簽章本機 session cookie 用，只有這個服務自己知道；沒設定時每次啟動隨機產生（重啟後需要重新登入）。
+      MK_DASHBOARD_GATEWAY_SECRET: ${MK_DASHBOARD_GATEWAY_SECRET:-}
+      # 每日提醒（第三期）：預設週一到週五 08:30 用中央 IAM 的站內通知送出，不寄信；
+      # 中央 IAM 暫時連不上時會重試，補送到 CATCHUP_UNTIL 為止。
+      MK_DASHBOARD_REMINDERS_ENABLED: ${MK_DASHBOARD_REMINDERS_ENABLED:-true}
+      MK_DASHBOARD_REMINDER_TIME: ${MK_DASHBOARD_REMINDER_TIME:-08:30}
+      MK_DASHBOARD_REMINDER_DAYS: ${MK_DASHBOARD_REMINDER_DAYS:-1,2,3,4,5}
+      MK_DASHBOARD_REMINDER_CATCHUP_UNTIL: ${MK_DASHBOARD_REMINDER_CATCHUP_UNTIL:-12:00}
+      # 任務截止日與專案日期同步到相關成員的中央 IAM 行事曆（工具間首頁的「行程總覽」）；設 false 停止。
+      MK_DASHBOARD_CALENDAR_SYNC_ENABLED: ${MK_DASHBOARD_CALENDAR_SYNC_ENABLED:-true}
+      SECURE_COOKIE: ${PLATFORM_COOKIE_SECURE:-false}
+    ports:
+      - "${PLATFORM_BIND_ADDRESS:-127.0.0.1}:8008:8008"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8008/health >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+    # 最小權限：唯讀檔案系統（只有 /tmp 可寫）、不給任何 Linux capability、不能提權。
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      mk-dashboard-migrate:
+        condition: service_completed_successfully
+      central-iam:
+        condition: service_healthy
+    # 純 FastAPI + PostgreSQL，負載很輕。
+    mem_limit: ${MK_DASHBOARD_MEM_LIMIT:-256m}
+    cpus: "${MK_DASHBOARD_CPUS:-0.5}"
+    logging: *default-logging
+
+  # token-tracker-migrate 是額度監控自己獨立的 migration 管線（比照 mk-dashboard-migrate）：自己的
+  # migrations/、自己的追蹤表 token_tracker.schema_migrations；每次也會重跑應用程式資料庫帳號的建立
+  # （輪替密碼不需要新 migration）。TOKEN_TRACKER_DB_PASSWORD 沒設時會略過（結束代碼 0），不擋其他系統。
+  token-tracker-migrate:
+    image: postgres:16
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: platform
+      PGUSER: app_admin
+      PGPASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+      TOKEN_TRACKER_DB_PASSWORD: ${TOKEN_TRACKER_DB_PASSWORD:-}
+    volumes:
+      - ./token-tracker/migrations:/token-tracker-migrations:ro
+      - ./token-tracker/sql:/token-tracker-sql:ro
+      - ./token-tracker/scripts:/token-tracker-scripts:ro
+    command: ["sh", "/token-tracker-scripts/migrate.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    mem_limit: 256m
+    cpus: "0.5"
+    logging: *default-logging
+
+  # 額度監控：讓同仁在同一個頁面看到自己 Codex／Claude 帳號的「5 小時」與「每週」額度，管理者看全公司總覽。
+  # 登入走 central-iam，需要 quota:user（成員）或 quota:admin（管理者）角色，批次匯入帳號不會自動核發。
+  # 額度由使用者電腦上的回報程式（agent/token_tracker_agent.py）讀自己的登入狀態後回報；
+  # 本系統不保存任何供應商的登入憑證。用專用資料庫帳號 token_tracker_svc 讀寫自己的 token_tracker schema；
+  # 資料庫總覽看得到它（連結碼雜湊整欄遮罩）。設定全部來自根目錄 .env，沒有自己的 .env 檔。
+  token-tracker:
+    build: ./token-tracker
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: platform
+      DB_USER: token_tracker_svc
+      DB_PASSWORD: ${TOKEN_TRACKER_DB_PASSWORD:-}
+      # 登入走 central-iam（比照 mk-dashboard／db-overview）：IAM_INTERNAL_URL 用容器網路直連，
+      # PLATFORM_IAM_PUBLIC_PORT 給瀏覽器導向 /authorize 用；secret 要跟 central-iam 服務裡的
+      # 同名變數填一模一樣的值。同一組憑證也用來送額度提醒（站內通知）與對名單（失去角色就清除連結）。
+      IAM_INTERNAL_URL: http://central-iam:8000
+      PLATFORM_IAM_PUBLIC_PORT: ${PLATFORM_IAM_PUBLIC_PORT:-8000}
+      TOKEN_TRACKER_IAM_CLIENT_SECRET: ${TOKEN_TRACKER_IAM_CLIENT_SECRET:-}
+      # 簽章本機 session cookie 用，只有這個服務自己知道；沒設定時每次啟動隨機產生（重啟後需要重新登入）。
+      TOKEN_TRACKER_GATEWAY_SECRET: ${TOKEN_TRACKER_GATEWAY_SECRET:-}
+      # 回報程式多久回報一次（秒）；網頁「立即更新」的最短間隔（秒）；久未回報多少小時通知成員。
+      TOKEN_TRACKER_REPORT_INTERVAL_SECONDS: ${TOKEN_TRACKER_REPORT_INTERVAL_SECONDS:-300}
+      TOKEN_TRACKER_REFRESH_MIN_INTERVAL_SECONDS: ${TOKEN_TRACKER_REFRESH_MIN_INTERVAL_SECONDS:-60}
+      TOKEN_TRACKER_SILENT_ALERT_HOURS: ${TOKEN_TRACKER_SILENT_ALERT_HOURS:-24}
+      # 連結碼的保管金鑰（只放在這裡，不放資料庫）：設定後連結碼以它做 HMAC；備份還原到別的環境時連結碼就驗證不過。
+      TOKEN_TRACKER_LINK_KEY: ${TOKEN_TRACKER_LINK_KEY:-}
+      # 歷史與每日用量保留幾天；使用說明顯示的聯絡窗口。
+      TOKEN_TRACKER_HISTORY_DAYS: ${TOKEN_TRACKER_HISTORY_DAYS:-365}
+      TOKEN_TRACKER_CONTACT: ${TOKEN_TRACKER_CONTACT:-}
+      SECURE_COOKIE: ${PLATFORM_COOKIE_SECURE:-false}
+    ports:
+      - "${PLATFORM_BIND_ADDRESS:-127.0.0.1}:8010:8010"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8010/health >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+    # 最小權限：唯讀檔案系統（只有 /tmp 可寫）、不給任何 Linux capability、不能提權。
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      token-tracker-migrate:
+        condition: service_completed_successfully
+      central-iam:
+        condition: service_healthy
+    # 純 FastAPI + PostgreSQL，負載很輕。
+    mem_limit: ${TOKEN_TRACKER_MEM_LIMIT:-256m}
+    cpus: "${TOKEN_TRACKER_CPUS:-0.5}"
+    logging: *default-logging
+
+  # assistant-migrate 是工具間助理自己的 migration 管線：只管理 assistant schema，
+  # ASSISTANT_DB_PASSWORD 沒設時略過（結束代碼 0），不擋其他系統。
+  assistant-migrate:
+    image: postgres:16
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: platform
+      PGUSER: app_admin
+      PGPASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+      ASSISTANT_DB_PASSWORD: ${ASSISTANT_DB_PASSWORD:-}
+    volumes:
+      - ./assistant-system/migrations:/assistant-migrations:ro
+      - ./assistant-system/sql:/assistant-sql:ro
+      - ./assistant-system/scripts:/assistant-scripts:ro
+    command: ["sh", "/assistant-scripts/migrate.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    mem_limit: 256m
+    cpus: "0.5"
+    logging: *default-logging
+
+  # 工具間助理（assistant-system，《工具間助理企劃書》）：首頁的浮動 chatbot。以提問者本人的身分查 RAG、用運算中心（地端 AI）回答；
+  # 對話存進自己的 assistant schema，只有本人能透過 API 讀取。設定全部來自根目錄 .env，沒有自己的 .env 檔。
+  # RAG 與運算中心連不上只會讓助理回報「暫時查不了」，不影響其他系統，所以不等它們。
+  assistant-system:
+    build: ./assistant-system
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: platform
+      DB_USER: assistant_svc
+      DB_PASSWORD: ${ASSISTANT_DB_PASSWORD:-}
+      ASSISTANT_RETENTION_DAYS: ${ASSISTANT_RETENTION_DAYS:-90}
+      # 登入走 central-iam：secret 要跟 central-iam 服務裡的 ASSISTANT_IAM_CLIENT_SECRET 同一個值。
+      IAM_INTERNAL_URL: http://central-iam:8000
+      PLATFORM_IAM_PUBLIC_PORT: ${PLATFORM_IAM_PUBLIC_PORT:-8000}
+      ASSISTANT_IAM_CLIENT_SECRET: ${ASSISTANT_IAM_CLIENT_SECRET:-}
+      # 簽章本機 session cookie 用；沒設定時每次啟動隨機產生（重啟後需要重新登入）。
+      ASSISTANT_GATEWAY_SECRET: ${ASSISTANT_GATEWAY_SECRET:-}
+      # RAG：ASSISTANT_RAG_SYSTEM_KEY 與 rag-system 服務裡的 RAG_ASSISTANT_SYSTEM_KEY 同一個值（RAG_ASSISTANT_SYSTEM_KEY 沒設＝RAG 不接入）。
+      ASSISTANT_RAG_URL: http://rag-system:8005
+      ASSISTANT_RAG_SYSTEM_KEY: ${RAG_ASSISTANT_SYSTEM_KEY:-}
+      # RAG 算查詢的向量時可能也在排隊，20 秒太短會讓員工看到「知識庫暫時用不了」；預設 90 秒。
+      ASSISTANT_RAG_TIMEOUT_SECONDS: ${ASSISTANT_RAG_TIMEOUT_SECONDS:-90}
+      ASSISTANT_RAG_TOP_K: ${ASSISTANT_RAG_TOP_K:-5}
+      ASSISTANT_RAG_MAX_CONTEXT_CHARS: ${ASSISTANT_RAG_MAX_CONTEXT_CHARS:-6000}
+      # 「查不到」的門檻：空＝不過濾；要用真實問題回放校準後才設（企劃書 V1-S5-02），不要猜。
+      ASSISTANT_RAG_MIN_SCORE: ${ASSISTANT_RAG_MIN_SCORE:-}
+      # 助理代送：查不到時，員工預覽後按「確認送出」，助理用這把金鑰（與 todo-system 的 TODO_ASSISTANT_INTAKE_KEY 同一個值）
+      # 在管理部 TODO「開發紀錄」看板的「助理代送」列表建卡片。沒填＝員工看到「暫時不能送出」，其餘功能不受影響。
+      ASSISTANT_TODO_URL: http://todo-system:8009
+      ASSISTANT_TODO_INTAKE_KEY: ${TODO_ASSISTANT_INTAKE_KEY:-}
+      # 管理頁「送出紀錄」連到看板用的 port（瀏覽器連得到的那個，跟首頁卡片同一個）。
+      ASSISTANT_TODO_PUBLIC_PORT: ${PLATFORM_TODO_PUBLIC_PORT:-8453}
+      # 助理代送：送出紀錄保留幾天（之後自動刪除，TODO 上的卡片不受影響）。沒有每日送出次數上限。
+      ASSISTANT_SUBMISSION_RETENTION_DAYS: ${ASSISTANT_SUBMISSION_RETENTION_DAYS:-365}
+      # 運算中心（地端 AI）：專屬的 API 金鑰、模型與優先權（數字越小越優先，預設高於會議分析）。
+      # 網址預設是同一台 VM 上的運算中心容器（容器網路直連）；要指到別台 Gateway 才在根目錄 .env 設 ASSISTANT_GATEWAY_URL。
+      ASSISTANT_GATEWAY_URL: ${ASSISTANT_GATEWAY_URL:-http://compute-center:8090}
+      ASSISTANT_GATEWAY_API_KEY: ${ASSISTANT_GATEWAY_API_KEY:-}
+      ASSISTANT_MODEL: ${ASSISTANT_MODEL:-}
+      ASSISTANT_REWRITE_MODEL: ${ASSISTANT_REWRITE_MODEL:-}
+      # 越小越優先。會議系統用「今天的案件序號」當優先權（從 1 開始往上加），所以助理預設 -10，才真的排在所有會議前面。
+      ASSISTANT_PRIORITY: ${ASSISTANT_PRIORITY:--10}
+      ASSISTANT_SECURITY_LEVEL: ${ASSISTANT_SECURITY_LEVEL:-}
+      ASSISTANT_MAX_TOKENS: ${ASSISTANT_MAX_TOKENS:-1200}
+      ASSISTANT_DEEP_MAX_TOKENS: ${ASSISTANT_DEEP_MAX_TOKENS:-4000}
+      ASSISTANT_DEEP_REASONING_EFFORT: ${ASSISTANT_DEEP_REASONING_EFFORT:-medium}
+      # 運算中心排隊（會議分析占著算力時）：排隊要有耐心，輪到自動開始；等超過這麼多秒才放棄。開始處理之後多久沒進展才算逾時另設。
+      ASSISTANT_LLM_QUEUE_MAX_WAIT_SECONDS: ${ASSISTANT_LLM_QUEUE_MAX_WAIT_SECONDS:-1800}
+      ASSISTANT_LLM_TIMEOUT_SECONDS: ${ASSISTANT_LLM_TIMEOUT_SECONDS:-120}
+      ASSISTANT_LLM_POLL_SECONDS: ${ASSISTANT_LLM_POLL_SECONDS:-2}
+      # 回答原則：查不到時是否用常識補充（一定標明）、是否提供「再想深入一點」、追問帶入的前文輪數。
+      ASSISTANT_GENERAL_KNOWLEDGE_ENABLED: ${ASSISTANT_GENERAL_KNOWLEDGE_ENABLED:-true}
+      ASSISTANT_DEEP_ENABLED: ${ASSISTANT_DEEP_ENABLED:-true}
+      # 「再想深入一點」結束後逐句檢查回答有沒有資料依據（多一次 AI 呼叫）；回答超過這麼多句就不檢查。
+      ASSISTANT_SELF_CHECK_ENABLED: ${ASSISTANT_SELF_CHECK_ENABLED:-true}
+      ASSISTANT_SELF_CHECK_MAX_CLAIMS: ${ASSISTANT_SELF_CHECK_MAX_CLAIMS:-40}
+      ASSISTANT_MAX_HISTORY_TURNS: ${ASSISTANT_MAX_HISTORY_TURNS:-6}
+      # 算力保護（企劃書第六節）：「再想深入一點」的全站同時處理人數與排隊上限（0＝不限制）；一般問答不排隊。
+      # 起始值，上線第一週依觀察調整；改了要重建（up -d）才會生效。
+      # 「再想深入一點」在運算中心的優先權（數字越大越不急）；留空＝一般問答的優先權再加 2。
+      ASSISTANT_DEEP_PRIORITY: ${ASSISTANT_DEEP_PRIORITY:-}
+      ASSISTANT_DEEP_MAX_CONCURRENT: ${ASSISTANT_DEEP_MAX_CONCURRENT:-1}
+      ASSISTANT_QUEUE_MAX_WAITING: ${ASSISTANT_QUEUE_MAX_WAITING:-20}
+      ASSISTANT_QUEUE_MAX_WAIT_SECONDS: ${ASSISTANT_QUEUE_MAX_WAIT_SECONDS:-900}
+      SECURE_COOKIE: ${PLATFORM_COOKIE_SECURE:-false}
+    ports:
+      - "${PLATFORM_BIND_ADDRESS:-127.0.0.1}:8011:8011"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8011/health >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+    # 最小權限：唯讀檔案系統（只有 /tmp 可寫）、不給任何 Linux capability、不能提權。
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      assistant-migrate:
+        condition: service_completed_successfully
+      central-iam:
+        condition: service_healthy
+    # 純 FastAPI（轉送與串流），負載很輕；真正吃算力的是運算中心。
+    mem_limit: ${ASSISTANT_MEM_LIMIT:-256m}
+    cpus: "${ASSISTANT_CPUS:-0.5}"
+    logging: *default-logging
+
+  # todo-migrate 是管理部 TODO（todo-system）自己獨立的 migration 管線（比照 mk-dashboard-migrate）：
+  # 自己的 migrations/、自己的追蹤表 todo.schema_migrations；每次也會重跑應用程式資料庫帳號的建立
+  # （輪替密碼不需要新 migration）。TODO_DB_PASSWORD 沒設時會略過（結束代碼 0），不擋其他系統。
+  # 要等主要的 migrate 跑完：migration 0002 會把舊「施工進度」（iam.progress_updates）搬進看板。
+  todo-migrate:
+    image: postgres:16
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: platform
+      PGUSER: app_admin
+      PGPASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+      TODO_DB_PASSWORD: ${TODO_DB_PASSWORD:-}
+    volumes:
+      - ./todo-system/migrations:/todo-migrations:ro
+      - ./todo-system/sql:/todo-sql:ro
+      - ./todo-system/scripts:/todo-scripts:ro
+    command: ["sh", "/todo-scripts/migrate.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+    mem_limit: 256m
+    cpus: "0.5"
+    logging: *default-logging
+
+  # 管理部 TODO（原「施工進度」）：管理部的看板式工作紀錄（維護／開發／研究／需求提報系統…），
+  # 讓其他同仁知道管理部目前做到哪裡。登入走 central-iam：TODO:user 只能看，TODO:admin（管理部）可以新增與修改。
+  # 需求提報系統裡被標成「已列入排程」的需求，會自動在「需求提報系統」列表長出卡片（TODO_REQUEST_SYNC_KEY
+  # 沒設定就不同步，看板其他功能不受影響）。用專用資料庫帳號 todo_svc 讀寫自己的 todo schema；資料庫總覽看得到它。
+  # 設定全部來自根目錄 .env，沒有自己的 .env 檔。
+  todo-system:
+    build: ./todo-system
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: platform
+      DB_USER: todo_svc
+      DB_PASSWORD: ${TODO_DB_PASSWORD:-}
+      # 登入走 central-iam（比照 mk-dashboard）：IAM_INTERNAL_URL 用容器網路直連，
+      # PLATFORM_IAM_PUBLIC_PORT 給瀏覽器導向 /authorize 用；secret 要跟 central-iam 服務裡的
+      # 同名變數填一模一樣的值。
+      IAM_INTERNAL_URL: http://central-iam:8000
+      PLATFORM_IAM_PUBLIC_PORT: ${PLATFORM_IAM_PUBLIC_PORT:-8000}
+      TODO_IAM_CLIENT_SECRET: ${TODO_IAM_CLIENT_SECRET:-}
+      # 簽章本機 session cookie 用，只有這個服務自己知道；沒設定時每次啟動隨機產生（重啟後需要重新登入）。
+      TODO_GATEWAY_SECRET: ${TODO_GATEWAY_SECRET:-}
+      # 需求提報同步：容器網路直連需求提報系統的內部唯讀 API，帶共用金鑰（同一個值也要放進上面
+      # internal-request-portal 服務）。TODO_USER_SEES_REQUEST_DETAILS=true 才讓 TODO:user 也看到需求內容。
+      TODO_REQUEST_PORTAL_URL: http://internal-request-portal:8004
+      TODO_REQUEST_SYNC_KEY: ${TODO_REQUEST_SYNC_KEY:-}
+      TODO_REQUEST_SYNC_ENABLED: ${TODO_REQUEST_SYNC_ENABLED:-true}
+      # 卡片到期日同步到成員的中央 IAM 行事曆（工具間首頁的「今日備忘」）；設 false 停止。
+      TODO_CALENDAR_SYNC_ENABLED: ${TODO_CALENDAR_SYNC_ENABLED:-true}
+      TODO_REQUEST_SYNC_INTERVAL_SECONDS: ${TODO_REQUEST_SYNC_INTERVAL_SECONDS:-60}
+      TODO_USER_SEES_REQUEST_DETAILS: ${TODO_USER_SEES_REQUEST_DETAILS:-false}
+      # 卡片附件單檔上限（MB，Nginx 已預留 26 MB）與個人背景圖片上限（MB，瀏覽器會先縮小，通常不到 1 MB）。
+      TODO_MAX_UPLOAD_MB: ${TODO_MAX_UPLOAD_MB:-25}
+      TODO_MAX_BACKGROUND_MB: ${TODO_MAX_BACKGROUND_MB:-3}
+      # 歷史頁（只有管理部看得到）以哪個時區切「一天」；篩選期間、畫面日期與匯出的 CSV 都用它。
+      TODO_HISTORY_TIMEZONE: ${TODO_HISTORY_TIMEZONE:-Asia/Taipei}
+      # 月報：每月 1 日自動把上個月的歷史整理成月度摘要（設 false 停止；仍可在月報頁手動整理）。
+      TODO_REPORT_AUTO_ENABLED: ${TODO_REPORT_AUTO_ENABLED:-true}
+      TODO_REPORT_CHECK_SECONDS: ${TODO_REPORT_CHECK_SECONDS:-600}
+      # 系統板（各系統目前的進度，只有管理部看得到）：Git 提交紀錄與 docs/HANDOFF.md 從唯讀掛進來的 .git 讀（見下面的 volumes）。
+      TODO_GIT_DIR: /repo/.git
+      TODO_PROGRESS_CACHE_SECONDS: ${TODO_PROGRESS_CACHE_SECONDS:-60}
+      TODO_VM_ROOT: ${TODO_VM_ROOT:-}
+      # LLM 月報草稿：走公司內部 AI Gateway。留空＝只停用 LLM 草稿，數字摘要與 Word 數字底稿照常使用。
+      TODO_LLM_URL: ${TODO_LLM_URL:-}
+      TODO_LLM_API_KEY: ${TODO_LLM_API_KEY:-}
+      TODO_LLM_MODEL: ${TODO_LLM_MODEL:-}
+      TODO_LLM_CHUNK_MODEL: ${TODO_LLM_CHUNK_MODEL:-}
+      TODO_LLM_FINAL_MODEL: ${TODO_LLM_FINAL_MODEL:-}
+      TODO_LLM_TIMEOUT_SECONDS: ${TODO_LLM_TIMEOUT_SECONDS:-600}
+      TODO_LLM_MAX_ATTEMPTS: ${TODO_LLM_MAX_ATTEMPTS:-3}
+      TODO_LLM_RETRY_SECONDS: ${TODO_LLM_RETRY_SECONDS:-10}
+      TODO_QUEUE_ENABLED: ${TODO_QUEUE_ENABLED:-true}
+      # 管理部知識庫與每日自動學習：知識條目的正本在本系統，整份推送到 RAG 系統的「管理部知識庫」，管理者在 RAG 整理後回送。
+      # TODO_RAG_SYSTEM_KEY 與 rag-system 服務的 RAG_TODO_SYSTEM_KEY 同一個值；TODO_KNOWLEDGE_WRITE_API_KEY 與 rag-system 服務
+      # 的同名變數同一個值（RAG→本系統回送用，獨立一把）。留空＝不推送、不回送（學習仍可跑，條目留在本系統）。
+      TODO_RAG_URL: http://rag-system:8005
+      TODO_RAG_SYSTEM_KEY: ${RAG_TODO_SYSTEM_KEY:-}
+      TODO_RAG_ENABLED: ${TODO_RAG_ENABLED:-true}
+      TODO_KNOWLEDGE_WRITE_API_KEY: ${TODO_KNOWLEDGE_WRITE_API_KEY:-}
+      # 工具間助理代送：員工在助理預覽後按「確認送出」的問題，助理用這把金鑰呼叫本系統，在「開發紀錄」看板的「助理代送」列表建卡片
+      # （與 assistant-system 的 ASSISTANT_TODO_INTAKE_KEY 同一個值）。沒填＝一律拒絕。
+      TODO_ASSISTANT_INTAKE_KEY: ${TODO_ASSISTANT_INTAKE_KEY:-}
+      TODO_LEARNING_RETRY_MINUTES: ${TODO_LEARNING_RETRY_MINUTES:-10}
+      TODO_LEARNING_MAX_ATTEMPTS_PER_DAY: ${TODO_LEARNING_MAX_ATTEMPTS_PER_DAY:-3}
+      PLATFORM_REQUEST_PORTAL_PUBLIC_PORT: ${PLATFORM_REQUEST_PORTAL_PUBLIC_PORT:-8004}
+      SECURE_COOKIE: ${PLATFORM_COOKIE_SECURE:-false}
+    ports:
+      - "${PLATFORM_BIND_ADDRESS:-127.0.0.1}:8009:8009"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8009/health >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+    # 系統板的進度（Git 提交紀錄、docs/HANDOFF.md）：把 repo 的 .git 唯讀掛進來，VM 上 git pull 之後不用重建容器就看得到最新的提交。
+    # 只讀、不寫任何東西；沒掛（或讀不到）時系統板只是少了 Git 與 HANDOFF 那兩塊，其他來源照常。
+    volumes:
+      - ./.git:/repo/.git:ro
+    # 最小權限：唯讀檔案系統（只有 /tmp 可寫；附件存在資料庫，不寫檔案）、不給任何 Linux capability、不能提權。
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      todo-migrate:
+        condition: service_completed_successfully
+      central-iam:
+        condition: service_healthy
+    # 純 FastAPI + PostgreSQL；附件在記憶體裡經手一次（單檔上限 25 MB）；每日學習讀 PDF 附件時會另外開一個子行程（記憶體上限 512 MB），所以多留一點空間。
+    mem_limit: ${TODO_MEM_LIMIT:-768m}
+    cpus: "${TODO_CPUS:-0.5}"
+    logging: *default-logging
+
+  # 運算中心（原 APIOFF，「AI 算力管理中心」）：LLM／語音辨識請求的統一入口（Gateway），
+  # 依 API Key、優先權、機密分級把請求派給叢集裡的算力節點（Worker）。
+  # 兩種流量分開認證：
+  #   - 管理介面（/、/api/admin/*）：登入走 central-iam，只有被授予 compute:admin
+  #     的管理者進得去；
+  #   - 資料面（/v1/*、/v2/*、/api/*）：給其他系統與程式呼叫，維持 Authorization:
+  #     Bearer <API Key>，不經過瀏覽器登入。
+  # 設定全部來自根目錄 .env，沒有自己的 .env 檔。
+  #
+  # 預設只做調度（ENABLE_LOCAL_INFERENCE=false，映像檔也不含 torch 等推論套件）：
+  # 實際推論都在客體（Worker，見 compute-center/worker/）。要讓這台 VM 的 Ollama 也當
+  # 一個節點，在主機上跑一個 worker 指向它即可；要讓母機容器自己跑語音推論，
+  # 見 compute-center/README.md〈本機推論〉。
+  compute-center:
+    build: ./compute-center
+    environment:
+      # 登入走 central-iam（比照 db-overview-system）：IAM_INTERNAL_URL 用容器網路直連，
+      # PLATFORM_IAM_PUBLIC_PORT 給瀏覽器導向 /authorize 用；secret 要跟上面 central-iam
+      # 服務裡的 COMPUTE_CENTER_IAM_CLIENT_SECRET 同一個值（根目錄 .env 只存這一份）。
+      IAM_INTERNAL_URL: http://central-iam:8000
+      PLATFORM_IAM_PUBLIC_PORT: ${PLATFORM_IAM_PUBLIC_PORT:-8000}
+      COMPUTE_CENTER_CLIENT_ID: compute-center
+      COMPUTE_CENTER_CLIENT_SECRET: ${COMPUTE_CENTER_IAM_CLIENT_SECRET:-}
+      # 簽章本機 session cookie 用，只有運算中心自己知道；沒設定時每次啟動隨機產生
+      # （重啟後需要重新登入）。
+      COMPUTE_CENTER_GATEWAY_SECRET: ${COMPUTE_CENTER_GATEWAY_SECRET:-}
+      SECURE_COOKIE: ${PLATFORM_COOKIE_SECURE:-false}
+      SESSION_HOURS: ${COMPUTE_CENTER_SESSION_HOURS:-4}
+      # 給 central-iam 的 /admin/queue 與 /portal 狀態列用的 queue:read 金鑰（只能讀
+      # /v2/tasks/summary 的聚合數字）；跟上面 central-iam 服務填同一個根目錄 .env 值。
+      GATEWAY_QUEUE_READ_API_KEY: ${GATEWAY_QUEUE_READ_API_KEY:-}
+      # 選填：客體自動報到的共用憑證，客體端要設同一個值；沒填維持不驗證。
+      CLUSTER_REGISTER_TOKEN: ${CLUSTER_REGISTER_TOKEN:-}
+      PORT: "8090"
+      DATABASE_PATH: /app/data/apikeys.db
+      PAYLOAD_DIR: /app/data/payloads
+      # 母機「本機節點」用的 Ollama（只有 ENABLE_LOCAL_INFERENCE=true 才會用到）。刻意不跟
+      # OLLAMA_DOCKER_URL 共用：其他系統要改走這個 Gateway 時，會把 OLLAMA_DOCKER_URL
+      # 指到 compute-center 自己，共用的話它就變成連自己。
+      OLLAMA_BASE_URL: ${COMPUTE_CENTER_OLLAMA_URL:-http://host.docker.internal:11434}
+      ENABLE_LOCAL_INFERENCE: ${COMPUTE_CENTER_ENABLE_LOCAL_INFERENCE:-false}
+      WHISPER_MODEL: ${COMPUTE_CENTER_WHISPER_MODEL:-breeze-asr-26}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${PLATFORM_BIND_ADDRESS:-127.0.0.1}:8090:8090"
+    volumes:
+      # API Key 資料庫與完整請求／回應紀錄（含各系統送來的提示詞與回應內容）：不進 Git。
+      - ./compute-center/data:/app/data
+      # 母機自己跑語音推論時才需要（持久化模型快取，免每次重啟重新下載）：
+      # - ./compute-center/data/hf_cache:/root/.cache/huggingface
+    # 母機推論用的 GPU（要有 NVIDIA Driver 與 NVIDIA Container Toolkit 才能打開，
+    # 沒有的主機打開會讓整個 compose 起不來，所以預設不開）。母機只做調度時不需要：
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu, utility]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8090/health >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    restart: unless-stopped
+    depends_on:
+      central-iam:
+        condition: service_healthy
+    # 調度本身很輕，但收到的音檔會整個讀進記憶體再切片轉發；預設 2GB 是抓一般會議錄音的
+    # 粗估值，常態性有很大的音檔就跟著調高 COMPUTE_CENTER_MEM_LIMIT（同步調高 Nginx 的
+    # client_max_body_size）。母機自己跑推論更要大幅調高。
+    mem_limit: ${COMPUTE_CENTER_MEM_LIMIT:-2g}
+    cpus: "${COMPUTE_CENTER_CPUS:-2.0}"
+    logging: *default-logging

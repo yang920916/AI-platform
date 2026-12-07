@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>工具間助理</title>
+  <link rel="icon" type="image/svg+xml" href="/static/widget/mark.svg">
+  <link rel="stylesheet" href="/static/widget/widget.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="scrim" id="scrim"></div>
+
+    <aside class="side" id="side" aria-label="歷史對話">
+      <div class="side-brand">
+        <img class="brand-mark" src="/static/widget/mark.svg" alt="" width="34" height="34">
+        <div class="side-brand-text">
+          <strong>工具間助理</strong>
+          <span>AI 工具間</span>
+        </div>
+      </div>
+      <div class="side-head">
+        <button class="btn primary block" id="new-chat" type="button" data-icon="plus" data-size="18">新對話</button>
+      </div>
+      <nav class="convo-list" id="convo-list" aria-label="歷史對話清單"></nav>
+      <div class="side-foot">
+        <details class="privacy">
+          <summary data-icon="lock" data-size="15">對話只有你本人看得到</summary>
+          <ul class="privacy-list" id="privacy"></ul>
+        </details>
+        <a class="foot-item" id="admin-link" href="/admin" target="_top" hidden data-icon="sliders" data-size="16">
+          <span>管理（統計與設定）</span>
+        </a>
+        <button class="foot-item danger" id="delete-all" type="button" data-icon="trash" data-size="16"><span>刪除全部對話</span></button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="top">
+        <button class="tool-btn only-narrow" id="toggle-side" type="button" aria-label="歷史對話" title="歷史對話" data-icon="menu" data-size="18"><span class="label">歷史對話</span></button>
+        <div class="top-title">
+          <h1>工具間助理</h1>
+          <span class="status-chip" id="status-chip" data-tone="" hidden><i class="dot" aria-hidden="true"></i><span id="status-text"></span></span>
+        </div>
+        <button class="tool-btn accent only-narrow" id="new-chat-top" type="button" aria-label="新對話" title="新對話" data-icon="plus" data-size="18"><span class="label">新對話</span></button>
+        <a class="top-link" id="portal-link" href="/portal" data-icon="arrowLeft" data-size="16"><span>返回工具間</span></a>
+      </header>
+
+      <div class="banner" id="banner" role="status" hidden></div>
+
+      <div class="log" id="log" role="log" aria-live="polite" aria-label="對話內容"></div>
+
+      <form class="composer" id="composer">
+        <div class="composer-box">
+          <textarea id="input" rows="1" maxlength="2000" placeholder="問一個問題…" aria-label="輸入問題"></textarea>
+          <div class="composer-actions">
+            <button class="send-btn is-empty" id="send" type="submit" aria-label="送出" title="送出（Enter）" data-icon="arrowUp" data-size="20"></button>
+            <button class="stop-btn" id="stop" type="button" hidden aria-label="停止回答" title="停止" data-icon="stop" data-size="18"></button>
+          </div>
+        </div>
+        <!-- 輸入預測（V1-S6-05）：只比對現成的建議問題；點一下帶入輸入框，不會自動送出 -->
+        <div class="typeahead" id="typeahead" role="listbox" aria-label="你可能想問" hidden></div>
+        <p class="hint"><span><kbd>Enter</kbd> 送出　<kbd>Shift</kbd> + <kbd>Enter</kbd> 換行</span><span class="hint-privacy" data-icon="lock" data-size="13">對話只有你本人看得到</span></p>
+      </form>
+    </main>
+  </div>
+  <script type="module" src="/static/widget/app.js"></script>
+</body>
+</html>

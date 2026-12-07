@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+data/
+.env
+.DS_Store
+.git/
+
+# 前端建置產物／依賴：Dockerfile 的 frontend-builder stage 會自己在容器內
+# npm ci／npm run build，絕對不能把開發機（macOS/host arch）已經裝好的
+# node_modules 一起送進 build context——里面的原生模組（esbuild、Rollup
+# 的平台專屬 binding…）是編給 host 架構用的，被複製進 Linux 容器會直接
+# 造成建置或執行期錯誤。dist/ 同理，每次都應該是容器內重新建置出來的，
+# 不要用開發機上舊的建置產物。
+frontend/node_modules/
+frontend/dist/
+# 開發者本機用的 Vite env 覆寫檔——絕對不能被烤進正式建置的映像檔，
+# 之前就因為漏了這條，VITE_USE_LOCAL_PROVIDER=true 被 npm run build 讀進去，
+# 建出來的正式映像檔整個變成離線展示模式（不打真正的後端 API），問題很隱蔽。
+frontend/.env.local
+frontend/.env.*.local

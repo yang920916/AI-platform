@@ -1,0 +1,186 @@
+/* 工具間首頁右下角的助理外框；對話本體在 assistant-system 的 iframe 裡。 */
+.assistant-dock {
+  position: fixed;
+  right: max(22px, env(safe-area-inset-right));
+  bottom: max(22px, env(safe-area-inset-bottom));
+  z-index: 60;
+  font-family: Inter, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+}
+.assistant-dock [hidden] { display: none !important; }
+.assistant-launcher,
+.assistant-minimized {
+  border: 1px solid rgba(255,255,255,.2);
+  background: rgba(18,22,63,.9);
+  color: #fff;
+  box-shadow: 0 16px 42px rgba(3,5,25,.5), 0 0 32px rgba(235,103,14,.2);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.assistant-launcher {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 230px;
+  padding: 10px 16px 10px 10px;
+  border-radius: 999px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.assistant-launcher:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255,138,61,.7);
+  box-shadow: 0 19px 46px rgba(3,5,25,.55), 0 0 38px rgba(235,103,14,.3);
+}
+.assistant-launcher:focus-visible,
+.assistant-minimized button:focus-visible,
+.assistant-dock-control:focus-visible {
+  outline: 3px solid #f0b86e;
+  outline-offset: 3px;
+}
+.assistant-launcher-icon,
+.assistant-panel-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  color: #fff;
+  background: linear-gradient(135deg,#ff8a3d 0%,#eb670e 52%,#c4550b 100%);
+  box-shadow: 0 8px 20px rgba(235,103,14,.34);
+}
+.assistant-launcher-icon .card-icon-svg,
+.assistant-panel-mark .card-icon-svg { width: 23px; height: 23px; }
+.assistant-launcher-copy,
+.assistant-panel-brand > span:last-child,
+.assistant-minimized-open > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+.assistant-launcher-copy strong,
+.assistant-panel-brand strong,
+.assistant-minimized strong { font-size: 14px; font-weight: 850; }
+.assistant-launcher-copy small,
+.assistant-panel-brand small,
+.assistant-minimized small { margin-top: 2px; color: #aeb4dc; font-size: 11px; }
+.assistant-panel {
+  width: min(430px, calc(100vw - 32px));
+  height: min(720px, calc(100dvh - 104px));
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 22px;
+  background: #12163f;
+  box-shadow: 0 26px 70px rgba(3,5,25,.62), 0 0 45px rgba(235,103,14,.18);
+}
+.assistant-panel-head {
+  height: 62px;
+  padding: 9px 10px 9px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(15,18,50,.94);
+  border-bottom: 1px solid rgba(255,255,255,.1);
+}
+.assistant-panel-brand { display: flex; align-items: center; gap: 10px; min-width: 0; color: #fff; }
+.assistant-panel-mark { width: 39px; height: 39px; border-radius: 12px; }
+.assistant-panel-mark .card-icon-svg { width: 20px; height: 20px; }
+.assistant-panel-actions { display: flex; align-items: center; gap: 4px; }
+.assistant-dock-control {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #c8cce8;
+  font: 500 23px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+.assistant-dock-control:hover { background: rgba(255,255,255,.09); color: #fff; }
+.assistant-frame-shell { position: relative; height: calc(100% - 62px); background: #12163f; }
+.assistant-frame-shell iframe { position: relative; z-index: 2; display: block; width: 100%; height: 100%; border: 0; background: #12163f; }
+.assistant-frame-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: #aeb4dc;
+  font-size: 13px;
+  text-align: center;
+  pointer-events: none;
+}
+.assistant-minimized {
+  min-width: 250px;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  border-radius: 18px;
+  padding: 6px;
+}
+.assistant-minimized-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 13px;
+  padding: 3px 7px 3px 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.assistant-minimized-open:hover { background: rgba(255,255,255,.07); }
+.assistant-minimized .assistant-launcher-icon { width: 40px; height: 40px; border-radius: 12px; }
+.assistant-dock.is-maintenance .assistant-launcher {
+  filter: grayscale(.78);
+  border-color: rgba(255,255,255,.12);
+  background: rgba(35,39,70,.9);
+  box-shadow: 0 14px 36px rgba(3,5,25,.4);
+}
+.assistant-dock.is-maintenance .assistant-launcher-icon { background: #666d8c; box-shadow: none; }
+
+[data-theme="light"] .assistant-launcher,
+[data-theme="light"] .assistant-minimized {
+  background: rgba(255,255,255,.94);
+  border-color: rgba(35,49,78,.16);
+  color: #172033;
+  box-shadow: 0 16px 42px rgba(33,44,70,.18), 0 0 30px rgba(235,103,14,.12);
+}
+[data-theme="light"] .assistant-launcher-copy small,
+[data-theme="light"] .assistant-panel-brand small,
+[data-theme="light"] .assistant-minimized small { color: #667085; }
+[data-theme="light"] .assistant-panel { border-color: rgba(35,49,78,.18); background: #f1f3f9; box-shadow: 0 25px 65px rgba(33,44,70,.24); }
+[data-theme="light"] .assistant-panel-head { background: rgba(255,255,255,.96); border-color: rgba(35,49,78,.13); }
+[data-theme="light"] .assistant-panel-brand { color: #172033; }
+[data-theme="light"] .assistant-dock-control { color: #59647a; }
+[data-theme="light"] .assistant-dock-control:hover,
+[data-theme="light"] .assistant-minimized-open:hover { background: rgba(35,49,78,.07); color: #172033; }
+[data-theme="light"] .assistant-frame-shell,
+[data-theme="light"] .assistant-frame-shell iframe { background: #f1f3f9; }
+[data-theme="light"] .assistant-frame-loading { color: #667085; }
+[data-theme="light"] .assistant-dock.is-maintenance .assistant-launcher { background: rgba(235,237,242,.95); }
+
+@media (max-width: 640px) {
+  .assistant-dock { right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); }
+  .assistant-panel { width: calc(100vw - 24px); height: calc(100dvh - 24px); border-radius: 20px; }
+  .assistant-launcher { min-width: 0; }
+  .assistant-launcher-copy small { display: none; }
+}
+@media (max-height: 620px) and (min-width: 641px) {
+  .assistant-panel { height: calc(100dvh - 24px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .assistant-launcher { transition: none; }
+}

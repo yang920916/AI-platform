@@ -1,0 +1,44 @@
+/* Markdown 編輯器，以及渲染出來的表格、待辦、刪除線、分隔線等。 */
+.md-editor { border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--input); }
+.md-editor:focus-within { border-color: var(--focus); box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus) 30%, transparent); }
+.md-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; padding: 5px 6px; border-bottom: 1px solid var(--line); background: var(--surface-2); border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+.md-tabs { display: flex; gap: 2px; }
+.md-tab { padding: 3px 11px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-weight: 700; font-size: 12.5px; }
+.md-tab:hover { color: var(--text); }
+.md-tab.active { background: var(--surface-3); color: var(--text); }
+.md-tools { display: flex; flex-wrap: wrap; gap: 1px; }
+.md-tools[hidden] { display: none; }
+.md-tool { min-width: 28px; height: 26px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: var(--text-2); font-size: 13px; font-weight: 600; line-height: 1; }
+.md-tool:hover { background: var(--surface-3); color: var(--text); }
+.md-input.textarea { border: 0; border-radius: 0; box-shadow: none; background: transparent; resize: vertical; min-height: 96px; font-family: ui-monospace, Menlo, Consolas, "Noto Sans TC", monospace; font-size: 13.5px; }
+.md-input.textarea:focus { box-shadow: none; }
+.md-input[hidden], .md-preview[hidden] { display: none; }
+.md-preview { min-height: 96px; padding: 10px 12px; }
+/* 即時預覽：文字框下面那塊，邊打邊顯示排好版的樣子（太長就在裡面捲，不把整個視窗撐很高） */
+.md-live { border-top: 1px dashed var(--line); background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+.md-live-label { padding: 7px 12px 0; color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: .04em; }
+.md-live-body { max-height: 320px; overflow-y: auto; padding: 4px 12px 10px; }
+.md-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 10px 6px; color: var(--muted); font-size: 11.5px; border-top: 1px dashed var(--line); }
+.md-live-toggle { flex: none; padding: 1px 9px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--muted); font-size: 11.5px; font-weight: 600; }
+.md-live-toggle:hover { background: var(--surface-3); color: var(--text); }
+.md-live-toggle[aria-pressed="true"] { color: var(--text-2); }
+.md-help { display: grid; gap: 8px; max-height: 50vh; overflow-y: auto; }
+.md-help-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.md-help-row code { white-space: pre-wrap; padding: 4px 6px; border-radius: 5px; background: var(--surface-3); font-size: 12px; overflow-wrap: anywhere; }
+.md-help-result { font-size: 13px; }
+
+.markdown h4, .markdown h5, .markdown h6 { margin: 10px 0 5px; line-height: 1.3; font-size: 14px; }
+.markdown h5, .markdown h6 { color: var(--text-2); font-size: 13px; }
+.markdown del { color: var(--muted); }
+.markdown hr { margin: 12px 0; border: 0; border-top: 1px solid var(--line-strong); }
+.markdown pre[data-lang]::before { content: attr(data-lang); display: block; margin-bottom: 4px; color: var(--faint); font-size: 11px; text-transform: uppercase; }
+.markdown li.task { list-style: none; margin-left: -20px; }
+.markdown li.task input { margin: 0 7px 0 0; vertical-align: -2px; accent-color: var(--ok); }
+.markdown blockquote > :first-child { margin-top: 0; } .markdown blockquote > :last-child { margin-bottom: 0; }
+.md-table { margin: 8px 0; overflow-x: auto; }
+.markdown table { border-collapse: collapse; min-width: 50%; font-size: 13.5px; }
+/* 每格至少 7em：瀏覽器自動分欄寬時會把多出來的寬度幾乎都給長文字那一欄，中文又能在任何字之間換行，短的那欄（例如第一欄的名稱）會被擠成一字一行、整列拉得很長。
+   欄位多到放不下時，外層 .md-table 會左右捲動。 */
+.markdown th, .markdown td { min-width: 7em; padding: 5px 11px; border: 1px solid var(--line-strong); text-align: left; vertical-align: top; }
+.markdown th { background: var(--surface-3); font-weight: 700; }
+.markdown a { word-break: break-all; }

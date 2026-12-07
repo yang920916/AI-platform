@@ -1,0 +1,11 @@
+# 每 15 分鐘看一次登入是不是快到期（沒到期的話只讀本機檔案，不連網、不耗額度）。
+[Unit]
+Description=額度監控：定時檢查登入是否快到期 (%i)
+
+[Timer]
+OnActiveSec=1min
+OnUnitActiveSec=15min
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

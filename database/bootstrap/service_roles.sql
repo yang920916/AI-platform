@@ -1,0 +1,97 @@
+\set ON_ERROR_STOP on
+
+-- 密碼透過 psql variables 傳入，避免把正式密碼寫進版本控制。
+SELECT format(
+    'CREATE ROLE central_iam_svc LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION',
+    :'central_iam_password'
+)
+WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'central_iam_svc')
+\gexec
+
+SELECT format(
+    'ALTER ROLE central_iam_svc WITH LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION',
+    :'central_iam_password'
+)
+\gexec
+
+SELECT format(
+    'CREATE ROLE pii_svc LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION',
+    :'pii_password'
+)
+WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pii_svc')
+\gexec
+
+SELECT format(
+    'ALTER ROLE pii_svc WITH LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION',
+    :'pii_password'
+)
+\gexec
+
+SELECT format(
+    'CREATE ROLE edutrack_svc LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION',
+    :'edutrack_password'
+)
+WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'edutrack_svc')
+\gexec
+
+SELECT format(
+    'ALTER ROLE edutrack_svc WITH LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION',
+    :'edutrack_password'
+)
+\gexec
+
+SELECT format('GRANT CONNECT ON DATABASE %I TO central_iam_svc', current_database())
+\gexec
+SELECT format('GRANT CONNECT ON DATABASE %I TO pii_svc', current_database())
+\gexec
+SELECT format('GRANT CONNECT ON DATABASE %I TO edutrack_svc', current_database())
+\gexec
+
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+REVOKE ALL ON SCHEMA iam FROM PUBLIC;
+REVOKE ALL ON SCHEMA pii FROM PUBLIC;
+REVOKE ALL ON SCHEMA queue FROM PUBLIC;
+REVOKE ALL ON SCHEMA edutrack FROM PUBLIC;
+REVOKE ALL ON SCHEMA iam FROM pii_svc;
+REVOKE ALL ON SCHEMA pii FROM central_iam_svc;
+REVOKE ALL ON SCHEMA queue FROM pii_svc;
+REVOKE ALL ON SCHEMA iam FROM edutrack_svc;
+REVOKE ALL ON SCHEMA pii FROM edutrack_svc;
+REVOKE ALL ON SCHEMA queue FROM edutrack_svc;
+REVOKE ALL ON SCHEMA edutrack FROM central_iam_svc;
+REVOKE ALL ON SCHEMA edutrack FROM pii_svc;
+
+GRANT USAGE ON SCHEMA iam TO central_iam_svc;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA iam TO central_iam_svc;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA iam TO central_iam_svc;
+
+GRANT USAGE ON SCHEMA pii TO pii_svc;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA pii TO pii_svc;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA pii TO pii_svc;
+
+GRANT USAGE ON SCHEMA edutrack TO edutrack_svc;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA edutrack TO edutrack_svc;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA edutrack TO edutrack_svc;
+
+-- queue schema 只有 central_iam_svc 能用——meeting-system／pii-system／
+-- WebUI 一律透過 central-iam 的內部 API 領序號，不直接連這個 schema。
+GRANT USAGE ON SCHEMA queue TO central_iam_svc;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA queue TO central_iam_svc;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA queue TO central_iam_svc;
+
+ALTER DEFAULT PRIVILEGES FOR ROLE app_admin IN SCHEMA iam
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO central_iam_svc;
+ALTER DEFAULT PRIVILEGES FOR ROLE app_admin IN SCHEMA iam
+    GRANT USAGE, SELECT ON SEQUENCES TO central_iam_svc;
+ALTER DEFAULT PRIVILEGES FOR ROLE app_admin IN SCHEMA pii
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO pii_svc;
+ALTER DEFAULT PRIVILEGES FOR ROLE app_admin IN SCHEMA pii
+    GRANT USAGE, SELECT ON SEQUENCES TO pii_svc;
+ALTER DEFAULT PRIVILEGES FOR ROLE app_admin IN SCHEMA edutrack
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO edutrack_svc;
+ALTER DEFAULT PRIVILEGES FOR ROLE app_admin IN SCHEMA edutrack
+    GRANT USAGE, SELECT ON SEQUENCES TO edutrack_svc;
+ALTER DEFAULT PRIVILEGES FOR ROLE app_admin IN SCHEMA queue
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO central_iam_svc;
+ALTER DEFAULT PRIVILEGES FOR ROLE app_admin IN SCHEMA queue
+    GRANT USAGE, SELECT ON SEQUENCES TO central_iam_svc;

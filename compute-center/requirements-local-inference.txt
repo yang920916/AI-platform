@@ -1,0 +1,14 @@
+# 只有「母機自己也要跑語音推論」（ENABLE_LOCAL_INFERENCE=true）才需要。
+# 母機只做調度、推論都交給客體（Worker）時不要裝：這些套件加起來會讓映像檔大上數十倍。
+# 建置時帶 --build-arg INSTALL_LOCAL_INFERENCE=true 才會安裝（見 Dockerfile）。
+torch
+faster-whisper>=1.0.0
+av>=11.0.0,<14.0.0
+transformers>=4.36.0,<4.45.0
+accelerate>=0.26.0
+bitsandbytes>=0.41.0
+soundfile>=0.12.0
+librosa>=0.10.0
+scipy>=1.10.0
+nvidia-cublas-cu12
+nvidia-cudnn-cu12

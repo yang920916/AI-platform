@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>示範科技 PII 個資去識別化平台</title>
+    <link rel="icon" href="/favicon.ico?v=20260904" sizes="any">
+    <link rel="icon" type="image/png" sizes="64x64" href="/static/favicon.png?v=20260904">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="dark-theme">
+    <div class="app-shell">
+    <nav class="sidebar hidden" id="main-navbar" aria-label="去識別化系統導覽">
+        <div class="sidebar-brand">
+            <span class="brand-text">示範科技 <span class="accent-text">PII SHIELD</span></span>
+            <span class="ci-badge">個資去識別化平台 v1.0</span>
+        </div>
+        <div class="sidebar-links">
+            <button class="nav-tab active" id="tab-user-btn" onclick="switchTab('user')">
+                <span class="icon">🛡️</span> 去識別化工作區
+            </button>
+            <button class="nav-tab" id="tab-admin-btn" onclick="switchTab('admin')">
+                <span class="icon">⚙️</span> 管理者主控台
+            </button>
+        </div>
+        <div class="sidebar-footer">
+            <div class="user-badge">
+                <span class="user-role-tag" id="user-role-tag">USER</span>
+                <span id="user-display-name">載入中...</span>
+            </div>
+            <a class="nav-tab nav-home" href="/api/auth/home">🏠 返回主頁</a>
+            <button class="btn btn-outline-danger btn-sm btn-block" onclick="handleLogout()">登出</button>
+        </div>
+    </nav>
+
+    <main class="main-container">
+        <div id="file-mode-warning" class="file-mode-warning hidden">
+            <strong>目前是靜態預覽模式</strong>
+            <span>登入及資料處理需要由應用伺服器開啟。</span>
+            <a href="http://127.0.0.1:8000/">開啟 PII 系統</a>
+        </div>
+        <section id="login-view" class="view-section active">
+            <div id="kicked-notice" class="file-mode-warning hidden">
+                <strong>⚠️ 您的帳號已在其他裝置登入</strong>
+                <span>基於安全考量，同一帳號僅能在一個裝置上維持登入狀態，請重新登入。</span>
+            </div>
+            <div class="login-card glass-panel">
+                <div class="login-header">
+                    <div class="login-logo-wrapper">
+                        <img src="logo.png" alt="示範科技" class="login-logo-img">
+                    </div>
+                    <h2>示範科技個資防護平台</h2>
+                    <p class="subtitle">地端 PII 個資去識別化與 LLM 假資料生成系統</p>
+                </div>
+                <form id="login-form" onsubmit="handleLogin(event)">
+                    <button type="submit" class="btn btn-primary btn-block glow-btn">
+                        <span class="btn-text">使用中央帳號登入</span>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <section id="maintenance-view" class="view-section hidden">
+            <div class="login-card glass-panel">
+                <div class="login-header">
+                    <div class="login-logo-wrapper">
+                        <img src="logo.png" alt="示範科技" class="login-logo-img">
+                    </div>
+                    <h2>🛠️ 系統維護中</h2>
+                    <p class="subtitle">去識別化系統目前正在進行維護，暫時無法使用，請稍後再試。</p>
+                </div>
+                <a class="btn btn-outline-primary btn-block" href="/api/auth/home">🏠 返回主頁</a>
+            </div>
+        </section>
+
+        <section id="user-view" class="view-section hidden">
+            <div class="workspace-grid">
+                <div class="main-panel glass-panel">
+                    <div class="upload-dropzone" id="dropzone" onclick="document.getElementById('file-input').click()">
+                        <input type="file" id="file-input" class="hidden" accept=".csv,.xlsx,.xls,.json,.txt" onchange="handleFileSelected(event)">
+                        <div class="dropzone-icon">📁</div>
+                        <h3>拖放檔案或點擊選取 <span class="highlight">待處理資料</span></h3>
+                        <p class="file-hint">支援 CSV、Excel（.xlsx）、JSON、TXT</p>
+                        <div class="selected-file-info hidden" id="selected-file-info">
+                            <span class="file-icon">📄</span>
+                            <span id="selected-filename">sample.csv</span>
+                            <span class="badge badge-info" id="selected-filesize">0 KB</span>
+                        </div>
+                    </div>
+                    <div class="action-bar">
+                        <button class="btn btn-primary glow-btn" id="start-process-btn" onclick="startDeidentification()" disabled>
+                            ⚡ 開始 PII 去識別化與假資料生成
+                        </button>
+                    </div>
+
+                    <div class="results-container hidden" id="results-container">
+                        <div class="results-header">
+                            <div class="section-title">
+                                📊 去識別化結果預覽
+                                <span class="badge badge-success" id="detected-count-badge">偵測 0 筆 PII</span>
+                            </div>
+                            <div class="export-group">
+                                <span class="export-label">匯出格式：</span>
+                                <button class="btn btn-outline-primary btn-sm" onclick="exportData('csv')">匯出資料 CSV</button>
+                                <button class="btn btn-outline-primary btn-sm" onclick="exportData('xlsx')">匯出資料 Excel</button>
+                                <button class="btn btn-outline-secondary btn-sm" onclick="exportMapping('csv')">匯出對照表 CSV</button>
+                                <button class="btn btn-outline-secondary btn-sm" onclick="exportMapping('xlsx')">匯出對照表 Excel</button>
+                            </div>
+                        </div>
+                        <div class="tab-sub-nav">
+                            <button class="tab-sub-btn active" id="sub-tab-data" onclick="switchSubTab('data')">資料預覽</button>
+                            <button class="tab-sub-btn" id="sub-tab-mapping" onclick="switchSubTab('mapping')">敏感值對照表</button>
+                        </div>
+                        <div id="data-preview-table-container" class="preview-side-by-side">
+                            <div class="preview-table-col">
+                                <h4 class="preview-table-title">原始資料</h4>
+                                <div class="table-responsive">
+                                    <table class="cyber-table">
+                                        <thead id="raw-table-head"></thead>
+                                        <tbody id="raw-table-body"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="preview-table-col">
+                                <h4 class="preview-table-title">去識別化資料</h4>
+                                <div class="table-responsive">
+                                    <table class="cyber-table">
+                                        <thead id="mock-table-head"></thead>
+                                        <tbody id="mock-table-body"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mapping-container hidden" id="mapping-table-container">
+                            <table class="cyber-table">
+                                <thead><tr><th>原始敏感值</th><th>去識別化替代值</th><th>處理方式</th></tr></thead>
+                                <tbody id="mapping-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chat-panel glass-panel">
+                    <div class="chat-header">
+                        <div class="chat-title"><span class="icon">📝</span><span>資料呈現模樣</span></div>
+                        <span class="badge badge-purple" id="current-model-badge">Model: llama3.1</span>
+                    </div>
+                    <div class="chat-history" id="chat-history">
+                        <div class="chat-bubble system">
+                            您可以透過自然語言調整去識別化後的假資料，例如：把姓名都改成王某某、將所有地址調整為台北市。
+                            <br><br>在上傳檔案並按下「開始 PII 去識別化」<strong>之前</strong>先在下面輸入指令，結果會直接套用；上傳處理<strong>之後</strong>也可以繼續在這裡輸入指令做後續調整。
+                        </div>
+                    </div>
+                    <div class="chat-input-area">
+                        <textarea id="chat-input" placeholder="輸入資料調整指令" rows="2" onkeydown="handleChatKeyDown(event)"></textarea>
+                        <button class="btn btn-primary glow-btn btn-icon" id="chat-send-btn" onclick="sendChatTune()">送出</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="admin-view" class="view-section hidden">
+            <div class="admin-grid">
+                <div class="admin-card glass-panel">
+                    <div class="card-header">
+                        <h3>⚙️ Ollama LLM 系統設定</h3>
+                        <span class="badge badge-info">Admin Controls</span>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group col-6">
+                            <label>Ollama Endpoint URL</label>
+                            <input type="text" id="admin-ollama-url" class="cyber-input" value="http://127.0.0.1:11434">
+                        </div>
+                        <div class="form-group col-6">
+                            <label>API Key（選填）</label>
+                            <input type="password" id="admin-api-key" class="cyber-input" value="">
+                        </div>
+                        <div class="form-group col-6">
+                            <label>使用模型</label>
+                            <select id="admin-model-select" class="cyber-select">
+                                <option value="llama3.1">llama3.1</option>
+                                <option value="qwen2.5">qwen2.5</option>
+                                <option value="mistral">mistral</option>
+                            </select>
+                        </div>
+                        <div class="form-group col-6 align-end">
+                            <div class="btn-group">
+                                <button class="btn btn-outline-info" onclick="testAdminOllamaConnection()">測試連線</button>
+                                <button class="btn btn-primary glow-btn" onclick="saveAdminOllamaConfig()">儲存設定</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group margin-top-15">
+                        <label>去識別化 System Prompt</label>
+                        <textarea id="admin-system-prompt" class="cyber-textarea" rows="3"></textarea>
+                    </div>
+                </div>
+
+                <div class="admin-card glass-panel margin-top-20">
+                    <div class="card-header">
+                        <h3>📋 管理日誌</h3>
+                        <div class="search-box">
+                            <input type="text" id="audit-search-input" placeholder="搜尋帳號、動作或檔名..." onkeyup="filterAuditLogs()">
+                        </div>
+                    </div>
+                    <div class="table-responsive margin-top-10">
+                        <table class="cyber-table">
+                            <thead>
+                                <tr><th>時間</th><th>使用者</th><th>角色</th><th>動作</th><th>檔名</th><th>筆數</th><th>模型</th><th>詳細資訊</th></tr>
+                            </thead>
+                            <tbody id="audit-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>

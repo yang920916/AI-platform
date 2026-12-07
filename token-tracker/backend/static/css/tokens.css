@@ -1,0 +1,63 @@
+/* 色彩 token：淺色／深色各自挑好的色階（不是自動反相）。狀態色固定、不隨主題改，
+   而且永遠搭配圖形與文字，不單靠顏色傳達意思。 */
+:root {
+  color-scheme: light;
+  --bg: #f4f3f0;
+  --surface: #fcfcfb;
+  --surface-2: #f0efec;
+  --border: #e1dfda;
+  --text: #0b0b0b;
+  --text-2: #52514e;
+  --text-3: #6b6a65;
+  --accent: #2a78d6;
+  --accent-ink: #ffffff;
+  --focus: #2a78d6;
+  --meter: #2a78d6;      /* 正常 */
+  --warning: #fab219;    /* 注意（已用 ≥ 80%） */
+  --critical: #d03b3b;   /* 警示（已用 ≥ 95%） */
+  --good: #0ca30c;
+  --good-text: #006300;
+  --warning-text: #7a5200;
+  --critical-text: #a52b2b;
+  --shadow: 0 1px 2px rgba(11, 11, 11, .06), 0 4px 14px rgba(11, 11, 11, .04);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --bg: #121211;
+    --surface: #1a1a19;
+    --surface-2: #242422;
+    --border: #353532;
+    --text: #f0efec;
+    --text-2: #c3c2b7;
+    --text-3: #9a998f;
+    --accent: #3987e5;
+    --accent-ink: #0b0b0b;
+    --focus: #6da7ec;
+    --meter: #3987e5;
+    --good-text: #5fd35f;
+    --warning-text: #fab219;
+    --critical-text: #f08a8a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121211;
+  --surface: #1a1a19;
+  --surface-2: #242422;
+  --border: #353532;
+  --text: #f0efec;
+  --text-2: #c3c2b7;
+  --text-3: #9a998f;
+  --accent: #3987e5;
+  --accent-ink: #0b0b0b;
+  --focus: #6da7ec;
+  --meter: #3987e5;
+  --good-text: #5fd35f;
+  --warning-text: #fab219;
+  --critical-text: #f08a8a;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .5);
+}

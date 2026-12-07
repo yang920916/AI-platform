@@ -1,0 +1,21 @@
+# 執行此 AI 會議紀錄 Demo 的必要套件列表
+# 建議使用 Python 3.9 - 3.11 建立虛擬環境：
+# python -m venv venv
+# Windows: venv\Scripts\activate | macOS/Linux: source venv/bin/activate
+# pip install -r requirements.txt
+
+gradio>=6.0.0,<7.0.0       # 已拿掉 Gradio UI；只剩少數知識候選/知識庫審核函式
+                           # 內部還在用 gr.update()/gr.EventData 當純資料結構，
+                           # 之後把那幾個函式也改掉後可以整個移除這個依賴。
+faster-whisper>=1.2.1,<2.0 # 高效能、省顯存的 Whisper 語音轉文字引擎
+requests>=2.31.0           # 用於呼叫地端 Ollama API 服務
+fastapi>=0.115,<1.0        # IAM Gateway，掛載使用者/管理者頁面與 JSON API
+uvicorn[standard]>=0.30,<1.0
+httpx>=0.27,<1.0           # OAuth Token 與 UserInfo 交換
+httpx2>=2.9,<3.0           # FastAPI/Starlette TestClient
+markdown>=3.5,<4.0         # 會議紀錄/議題分析等 .md 內容轉成 HTML 顯示用
+python-docx>=1.1.0,<2.0    # 把會議紀錄／待辦事項匯出成 .docx，給習慣用 Word 編輯的使用者
+opencc-python-reimplemented>=0.1.7,<1.0  # 語音辨識結果簡體轉繁體正規化，純 Python 實作，Docker 裡不用額外裝編譯工具
+pypinyin>=0.50,<1.0        # 依發音比對知識庫詞彙（誤聽詞偵測的中文拼音）；純 Python。沒裝時只停用中文發音比對，英文與別名比對照常運作
+pypdf>=4.0,<7.0            # 讀取有文字層的 PDF（現場筆記／會議簡報可以上傳 PDF）；純 Python，在獨立子行程裡執行。沒裝時上傳 PDF 會回報「系統還沒有安裝讀取 PDF 的套件」
+# numpy<2.0.0,>=1.24.0    # 避免 numpy 2.x 版本不相容的問題

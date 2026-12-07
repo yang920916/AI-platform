@@ -1,0 +1,713 @@
+/* ==========================================================================
+   山音資安系統 Shan Yin Cyber Theme - PII De-identification UI CSS
+   ========================================================================== */
+
+:root {
+    --bg-dark: #070a12;
+    --bg-card: rgba(15, 23, 42, 0.75);
+    --border-color: rgba(0, 163, 224, 0.25);
+    --border-glow: rgba(0, 242, 254, 0.5);
+    
+    --primary-blue: #0077c8;
+    --primary-cyan: #00a3e0;
+    --accent-glow: #00f2fe;
+    --accent-purple: #7f00ff;
+    
+    --text-main: #f1f5f9;
+    --text-muted: #94a3b8;
+    
+    --success-green: #10b981;
+    --warning-orange: #f59e0b;
+    --danger-red: #ef4444;
+
+    --font-heading: 'Outfit', sans-serif;
+    --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-color: var(--bg-dark);
+    background-image: 
+        radial-gradient(circle at 15% 15%, rgba(0, 119, 200, 0.15) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(127, 0, 255, 0.12) 0%, transparent 50%),
+        radial-gradient(circle at 50% 50%, rgba(0, 242, 254, 0.05) 0%, transparent 60%);
+    background-attachment: fixed;
+    color: var(--text-main);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.file-mode-warning {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding: 12px 18px;
+    border: 1px solid var(--warning-orange);
+    border-radius: 10px;
+    background: rgba(245, 158, 11, 0.12);
+    color: #fde68a;
+}
+
+.file-mode-warning a {
+    color: var(--accent-glow);
+    font-weight: 700;
+}
+
+/* Glassmorphism Panel Base */
+.glass-panel {
+    background: var(--bg-card);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    transition: all 0.3s ease;
+}
+
+.glass-panel:hover {
+    border-color: rgba(0, 242, 254, 0.4);
+    box-shadow: 0 8px 32px 0 rgba(0, 242, 254, 0.15);
+}
+
+/* App shell：側邊欄 + 主內容區，取代原本上方橫向 navbar 的版型 */
+.app-shell {
+    display: flex;
+    align-items: stretch;
+    min-height: 100vh;
+}
+
+/* Sidebar（原本的 navbar，改成直向側邊欄，保留同一套 Shan Yin Cyber Theme 配色） */
+.sidebar {
+    flex: none;
+    width: 240px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    padding: 22px 16px;
+    background: rgba(10, 14, 23, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-right: 1px solid var(--border-color);
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    z-index: 100;
+}
+
+.sidebar-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 0 8px;
+}
+
+.sidebar-brand .brand-text {
+    font-family: var(--font-heading);
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    line-height: 1.3;
+}
+
+.login-logo-wrapper {
+    margin-bottom: 15px;
+    text-align: center;
+}
+
+.login-logo-img {
+    max-height: 55px;
+    width: auto;
+    object-fit: contain;
+    filter: drop-shadow(0 0 10px rgba(0, 242, 254, 0.7));
+}
+
+.accent-text {
+    color: var(--primary-cyan);
+}
+
+.ci-badge {
+    font-size: 0.75rem;
+    background: rgba(0, 163, 224, 0.15);
+    border: 1px solid var(--primary-cyan);
+    color: var(--primary-cyan);
+    padding: 2px 10px;
+    border-radius: 20px;
+}
+
+.sidebar-links {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+}
+
+.nav-tab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    text-align: left;
+}
+
+.nav-tab:hover {
+    color: var(--text-main);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.nav-home {
+    color: var(--primary-cyan);
+    border-color: rgba(0, 242, 254, 0.35);
+    background: rgba(0, 163, 224, 0.08);
+    justify-content: center;
+}
+
+.nav-home:hover {
+    color: #fff;
+    border-color: var(--primary-cyan);
+    box-shadow: 0 0 12px rgba(0, 242, 254, 0.22);
+}
+
+.nav-tab.active {
+    color: #fff;
+    background: rgba(0, 163, 224, 0.2);
+    border-color: var(--primary-cyan);
+    box-shadow: 0 0 12px rgba(0, 163, 224, 0.3);
+}
+
+.sidebar-footer {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 8px 0;
+    border-top: 1px solid var(--border-color);
+}
+
+.user-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+}
+
+.user-role-tag {
+    background: linear-gradient(135deg, var(--primary-blue), var(--accent-purple));
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+/* Main Container & Sections */
+.main-container {
+    flex: 1;
+    min-width: 0;
+    padding: 25px;
+    max-width: 1600px;
+    margin: 0 auto;
+    width: 100%;
+}
+
+.view-section {
+    display: none;
+}
+
+.view-section.active {
+    display: block;
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Login Screen / 維護中畫面 / 登出確認畫面：三者共用同一套置中版型 */
+#login-view,
+#maintenance-view {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 80vh;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 440px;
+    padding: 35px;
+}
+
+.login-header {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.cyber-logo-glow {
+    font-size: 3rem;
+    color: var(--accent-glow);
+    text-shadow: 0 0 20px var(--accent-glow);
+    margin-bottom: 10px;
+}
+
+.login-header h2 {
+    font-family: var(--font-heading);
+    font-size: 1.6rem;
+    margin-bottom: 6px;
+}
+
+.subtitle {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    line-height: 1.4;
+}
+
+.form-group {
+    margin-bottom: 18px;
+}
+
+.form-group label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+}
+
+.input-with-icon {
+    position: relative;
+}
+
+.input-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1rem;
+    color: var(--text-muted);
+}
+
+.input-with-icon input {
+    padding-left: 38px;
+}
+
+input[type="text"], input[type="password"], textarea, select {
+    width: 100%;
+    background: rgba(10, 14, 23, 0.7);
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    outline: none;
+    transition: all 0.2s ease;
+}
+
+input:focus, textarea:focus, select:focus {
+    border-color: var(--accent-glow);
+    box-shadow: 0 0 10px rgba(0, 242, 254, 0.3);
+}
+
+/* Buttons */
+.btn {
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, var(--primary-blue), var(--primary-cyan));
+    color: #fff;
+}
+
+.btn-primary:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 0 15px rgba(0, 163, 224, 0.5);
+}
+
+.btn-block {
+    width: 100%;
+}
+
+.btn-outline-primary {
+    background: transparent;
+    border-color: var(--primary-cyan);
+    color: var(--primary-cyan);
+}
+
+.btn-outline-primary:hover {
+    background: rgba(0, 163, 224, 0.15);
+}
+
+.btn-outline-secondary {
+    background: transparent;
+    border-color: var(--accent-purple);
+    color: #c084fc;
+}
+
+.btn-outline-secondary:hover {
+    background: rgba(127, 0, 255, 0.15);
+}
+
+.btn-outline-danger {
+    background: transparent;
+    border-color: var(--danger-red);
+    color: var(--danger-red);
+}
+
+.btn-outline-danger:hover {
+    background: rgba(239, 68, 68, 0.15);
+}
+
+.btn-sm {
+    padding: 5px 12px;
+    font-size: 0.8rem;
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* User Workspace Layout */
+.workspace-grid {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 20px;
+}
+
+.main-panel {
+    padding: 20px;
+    /* .workspace-grid 是 CSS Grid，1fr 欄位預設 min-width:auto，會被裡面
+       很寬的預覽表格撐開、把整個版面推寬——跟 flexbox 的 min-width:0
+       是同一種陷阱，只是發生在再上一層的 grid 容器，這裡也要蓋掉。 */
+    min-width: 0;
+}
+
+.chat-panel {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    height: 780px;
+}
+
+/* Drag-and-drop Zone */
+.upload-dropzone {
+    border: 2px dashed var(--border-color);
+    border-radius: 12px;
+    padding: 35px 20px;
+    text-align: center;
+    cursor: pointer;
+    background: rgba(10, 14, 23, 0.4);
+    transition: all 0.3s ease;
+}
+
+.upload-dropzone:hover {
+    border-color: var(--accent-glow);
+    background: rgba(0, 242, 254, 0.04);
+}
+
+.dropzone-icon {
+    font-size: 2.5rem;
+    margin-bottom: 10px;
+}
+
+.highlight {
+    color: var(--primary-cyan);
+    text-decoration: underline;
+}
+
+.file-hint {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 6px;
+}
+
+.selected-file-info {
+    margin-top: 15px;
+    padding: 8px 16px;
+    background: rgba(0, 163, 224, 0.15);
+    border: 1px solid var(--primary-cyan);
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.85rem;
+}
+
+.action-bar {
+    margin-top: 15px;
+    text-align: right;
+}
+
+/* Results & Diff Table */
+.results-container {
+    margin-top: 25px;
+    border-top: 1px solid var(--border-color);
+    padding-top: 20px;
+}
+
+.results-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.section-title {
+    font-family: var(--font-heading);
+    font-size: 1.1rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.preview-table-title {
+    font-family: var(--font-heading);
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin: 16px 0 8px;
+}
+
+.preview-table-title:first-child {
+    margin-top: 4px;
+}
+
+/* 原始資料／去識別化資料左右並排，方便逐列比對——直接堆疊兩張多欄位
+   表格會把畫面拉得很長，並排並各自獨立橫向捲動比較好對比。 */
+.preview-side-by-side {
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+}
+
+.preview-table-col {
+    flex: 1;
+    min-width: 0;
+}
+
+@media (max-width: 1100px) {
+    .preview-side-by-side {
+        flex-direction: column;
+    }
+}
+
+.badge {
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.badge-success { background: rgba(16, 185, 129, 0.2); color: var(--success-green); border: 1px solid var(--success-green); }
+.badge-info { background: rgba(0, 163, 224, 0.2); color: var(--primary-cyan); border: 1px solid var(--primary-cyan); }
+.badge-purple { background: rgba(127, 0, 255, 0.2); color: #c084fc; border: 1px solid var(--accent-purple); }
+
+.tab-sub-nav {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.tab-sub-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    padding: 6px 14px;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    font-size: 0.85rem;
+}
+
+.tab-sub-btn.active {
+    color: var(--primary-cyan);
+    border-bottom-color: var(--primary-cyan);
+    font-weight: 600;
+}
+
+.table-responsive {
+    overflow-x: auto;
+    max-height: 480px;
+    overflow-y: auto;
+}
+
+.cyber-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    text-align: left;
+}
+
+.cyber-table th {
+    background: rgba(10, 14, 23, 0.9);
+    color: var(--text-muted);
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-color);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.cyber-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.cyber-table tr:hover {
+    background: rgba(0, 163, 224, 0.05);
+}
+
+/* 資料預覽表格欄位數不固定（依上傳資料而定，可能有 20 欄以上），
+   靠 .table-responsive 的橫向捲動呈現，儲存格內容不換行，維持表格易讀 */
+#data-preview-table-container .cyber-table th,
+#data-preview-table-container .cyber-table td {
+    white-space: nowrap;
+}
+
+.pii-tag-orig {
+    background: rgba(245, 158, 11, 0.15);
+    color: var(--warning-orange);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: monospace;
+}
+
+.pii-tag-mock {
+    background: rgba(16, 185, 129, 0.15);
+    color: var(--success-green);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: monospace;
+}
+
+/* LLM Chat Sidebar */
+.chat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-color);
+    margin-bottom: 15px;
+}
+
+.chat-title {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.chat-history {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-right: 5px;
+    margin-bottom: 15px;
+}
+
+.chat-bubble {
+    padding: 12px 15px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    max-width: 90%;
+}
+
+.chat-bubble.system {
+    background: rgba(0, 163, 224, 0.1);
+    border: 1px solid rgba(0, 163, 224, 0.25);
+    align-self: flex-start;
+}
+
+.chat-bubble.user {
+    background: linear-gradient(135deg, var(--primary-blue), var(--accent-purple));
+    color: #fff;
+    align-self: flex-end;
+}
+
+.chat-input-area {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+}
+
+.chat-input-area textarea {
+    flex: 1;
+    resize: none;
+}
+
+/* Admin Workspace Grid */
+.admin-card {
+    padding: 20px;
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 15px;
+}
+
+.col-6 { grid-column: span 6; }
+
+.align-end { display: flex; align-items: flex-end; }
+
+.margin-top-10 { margin-top: 10px; }
+.margin-top-15 { margin-top: 15px; }
+.margin-top-20 { margin-top: 20px; }
+
+@media (max-width: 1024px) {
+    .workspace-grid {
+        grid-template-columns: 1fr;
+    }
+    .chat-panel {
+        height: 500px;
+    }
+}

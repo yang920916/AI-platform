@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>管理｜工具間助理</title>
+  <link rel="icon" href="/static/widget/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/admin/admin.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="side">
+      <div class="brand">
+        <img src="/static/widget/mark.svg" width="36" height="36" alt="">
+        <div>
+          <h1>工具間助理・管理</h1>
+          <p>只看數字；員工自己送給管理部的那一則除外</p>
+        </div>
+      </div>
+
+      <a class="service" id="service-pill" href="#settings" data-tone="">
+        <span class="service-dot" aria-hidden="true"></span>
+        <span class="service-text"><strong id="service-text">讀取中…</strong><small id="service-hint">服務狀態</small></span>
+      </a>
+
+      <nav class="nav" aria-label="管理頁">
+        <a href="#overview" data-view="overview" data-icon="chart"><span>總覽</span></a>
+        <a href="#buttons" data-view="buttons" data-icon="layers"><span>按鈕目錄</span></a>
+        <a href="#sent" data-view="sent" data-icon="chat"><span>送出紀錄</span></a>
+        <a href="#settings" data-view="settings" data-icon="sliders"><span>設定</span></a>
+        <a href="#launch" data-view="launch" data-icon="flag"><span>上線準備</span></a>
+      </nav>
+
+      <div class="side-foot">
+        <a class="link" href="/widget" target="_top">回到助理</a>
+        <a class="link" href="/portal">返回工具間</a>
+      </div>
+    </aside>
+
+    <main class="content" id="main">
+      <!-- ───────── 總覽 ───────── -->
+      <section class="view" id="view-overview" data-view="overview" aria-labelledby="title-overview" hidden>
+        <header class="view-head">
+          <div>
+            <h2 id="title-overview">總覽</h2>
+            <p class="sub">助理最近的使用情況</p>
+          </div>
+          <div class="seg" id="range" role="group" aria-label="統計期間">
+            <button type="button" data-days="1" aria-pressed="false">今天</button>
+            <button type="button" data-days="7" aria-pressed="true">7 天</button>
+            <button type="button" data-days="30" aria-pressed="false">30 天</button>
+          </div>
+        </header>
+        <p id="stats-error" class="banner bad" role="alert" hidden></p>
+        <div id="cards" class="tiles" aria-live="polite"></div>
+
+        <figure class="card chart-card" id="daily-card">
+          <figcaption class="card-head">
+            <div>
+              <h3>每日提問</h3>
+              <p class="sub">滑鼠移上去或用 Tab 鍵看每一天的數字</p>
+            </div>
+            <button type="button" class="chip-btn" id="daily-toggle" aria-pressed="false" data-icon="table" data-size="15">表格</button>
+          </figcaption>
+          <div id="daily-chart"></div>
+          <p class="empty" id="daily-empty" hidden>這段期間還沒有人提問</p>
+          <div class="table-wrap" id="daily-table-wrap" hidden>
+            <table id="daily">
+              <thead><tr><th scope="col">日期</th><th scope="col">提問</th><th scope="col">深入思考</th><th scope="col">失敗</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </figure>
+
+        <details class="info">
+          <summary data-icon="info" data-size="16">數字怎麼算</summary>
+          <p>日期以 <span id="tz">Asia/Taipei</span> 為準。首字時間＝從送出到看到第一個字；「中位」是一半的提問比它快，「90%」是九成的提問比它快。失敗＝AI 或系統出錯、沒有產生回答；知識庫暫時用不了但仍有回答不算失敗。</p>
+        </details>
+      </section>
+
+      <!-- ───────── 按鈕目錄 ───────── -->
+      <section class="view" id="view-buttons" data-view="buttons" aria-labelledby="title-buttons" hidden>
+        <header class="view-head">
+          <div>
+            <h2 id="title-buttons">按鈕目錄</h2>
+            <p class="sub">回答引用到綁定的知識庫或文件時，答案下面會出現對應的按鈕（一次最多 3 個）。</p>
+          </div>
+          <div class="head-tools">
+            <div class="seg" id="btn-range" role="group" aria-label="點擊次數的期間">
+              <button type="button" data-days="7" aria-pressed="false">7 天</button>
+              <button type="button" data-days="30" aria-pressed="true">30 天</button>
+              <button type="button" data-days="90" aria-pressed="false">90 天</button>
+            </div>
+            <button type="button" class="btn primary" id="btn-new" data-icon="plus" data-size="16">新增按鈕</button>
+          </div>
+        </header>
+        <p id="buttons-error" class="banner bad" role="alert" hidden></p>
+        <p id="buttons-message" class="banner" role="status" hidden></p>
+
+        <form id="button-form" class="card form-card" autocomplete="off" hidden>
+          <header class="form-head">
+            <h3 id="button-form-title">新增按鈕</h3>
+            <p class="hint">設定員工在答案下面會看到的快捷按鈕；預覽會即時顯示員工看到的樣子。</p>
+          </header>
+          <div class="form-grid">
+            <div class="form-main">
+              <section class="step" aria-labelledby="step-where">
+                <h4 class="step-title" id="step-where"><span class="step-no">1</span>要去哪裡</h4>
+                <div class="chip-row" id="url-chips" role="group" aria-label="從工具間的系統挑去處"></div>
+                <select id="url-pick" class="sr-only" tabindex="-1" aria-hidden="true"></select>
+                <input name="url" class="mono" maxlength="500" spellcheck="false" placeholder="例如 http://{host}:8004/login" aria-label="網址">
+                <small id="url-hint"></small>
+              </section>
+              <section class="step" aria-labelledby="step-name">
+                <h4 class="step-title" id="step-name"><span class="step-no">2</span>按鈕上的字</h4>
+                <input name="name" maxlength="30" placeholder="例如 前往需求提報" aria-label="按鈕名稱">
+                <small>員工在按鈕上看到的字，最多 30 個字。</small>
+              </section>
+              <section class="step" aria-labelledby="step-who">
+                <h4 class="step-title" id="step-who"><span class="step-no">3</span>誰看得到</h4>
+                <select id="role-pick" aria-label="誰看得到"></select>
+                <input name="required_role" maxlength="100" spellcheck="false" placeholder="例如 request:user（留空＝所有人）" aria-label="角色代號" hidden>
+                <small id="role-hint"></small>
+              </section>
+              <label class="switch-row"><input type="checkbox" name="enabled" checked><span class="switch-text"><strong>啟用</strong><small>關掉＝先停用，不顯示給員工</small></span></label>
+              <details class="advanced">
+                <summary>進階：按鈕代號</summary>
+                <input name="id" maxlength="40" spellcheck="false" autocapitalize="off" placeholder="例如 request-portal" aria-label="按鈕代號">
+                <small>系統會自動取一個，不用管它。小寫英數字與連字號，2～40 個字；建立後不能改。</small>
+              </details>
+              <div class="actions">
+                <button type="submit" class="btn primary" id="button-save">儲存</button>
+                <button type="button" class="btn" id="button-cancel">取消</button>
+              </div>
+            </div>
+            <aside class="form-preview" id="preview-box" data-enabled="true" aria-label="員工會看到的樣子">
+              <h4>員工會看到的樣子</h4>
+              <div class="preview-answer" aria-hidden="true">
+                <span class="preview-line"></span><span class="preview-line"></span><span class="preview-line short"></span>
+                <div class="preview-cta"><span class="label">接著可以</span><span class="cta-sample" id="preview-cta"></span></div>
+              </div>
+              <dl class="preview-facts">
+                <div><dt>點了會開</dt><dd id="preview-url"></dd></div>
+                <div><dt>誰看得到</dt><dd id="preview-who"></dd></div>
+                <div><dt>狀態</dt><dd id="preview-state"></dd></div>
+              </dl>
+            </aside>
+          </div>
+        </form>
+
+        <section class="card try-card" id="try-card" aria-label="試試看" hidden></section>
+
+        <div id="button-list" class="button-list" aria-live="polite"></div>
+        <p class="empty card" id="button-empty" hidden>還沒有任何按鈕。按「新增按鈕」建立第一顆，再把它綁到知識庫。</p>
+
+        <section class="card orphan-panel" id="orphans" aria-labelledby="orphans-title" hidden>
+          <header class="orphan-head">
+            <span class="orphan-alert" aria-hidden="true">!</span>
+            <div class="orphan-heading">
+              <div class="orphan-title-row">
+                <p class="orphan-eyebrow">需要處理</p>
+                <span class="chip bad" id="orphan-count">0 筆</span>
+              </div>
+              <h3 id="orphans-title">指向不存在按鈕的綁定</h3>
+              <p>按鈕可能已被刪除或代號有誤。回答仍會正常產生，只是暫時不顯示這些按鈕。</p>
+            </div>
+          </header>
+          <div class="orphan-guide">
+            <p><strong>要保留</strong><span>用相同代號重建按鈕，綁定會自動恢復。</span></p>
+            <p><strong>不再需要</strong><span>刪除下面的綁定，避免留下無效設定。</span></p>
+          </div>
+          <ul id="orphan-list" class="orphan-list"></ul>
+        </section>
+
+        <details class="info">
+          <summary data-icon="info" data-size="16">按鈕怎麼運作</summary>
+          <p>按鈕只能從這份目錄來，AI 不會自己編按鈕或網址。點擊次數只記「哪顆按鈕、哪一天、幾次」，不記是誰點的。</p>
+          <p><strong>什麼時候會出現？</strong>下面都成立，按鈕才會出現在答案下面（答案整段回完之後）：</p>
+          <ol>
+            <li>這則回答是依知識庫回答的（查不到、改用常識補充的回答不會有按鈕）。</li>
+            <li>答案引用到（標了 [1]、[2]）被綁定的知識庫或文件；綁在單一文件上的優先於綁整個知識庫。</li>
+            <li>按鈕是「啟用中」。</li>
+            <li>員工有按鈕要求的角色；沒有就不顯示（不帶員工去沒有權限的地方）。</li>
+            <li>一次最多 3 顆，超過的不顯示。</li>
+          </ol>
+          <p>不確定時，用上面的「試試看」：選知識庫與員工的角色，就能看到會出現哪些按鈕、沒出現的原因。</p>
+        </details>
+      </section>
+
+      <!-- ───────── 送出紀錄 ───────── -->
+      <section class="view" id="view-sent" data-view="sent" aria-labelledby="title-sent" hidden>
+        <header class="view-head">
+          <div>
+            <h2 id="title-sent">送出紀錄</h2>
+            <p class="sub">員工在助理按「把這題送給管理部」並確認送出的問題，送到管理部 TODO「開發紀錄」看板的「助理代送」列表。</p>
+          </div>
+          <div class="head-tools">
+            <div class="seg" id="sent-status" role="group" aria-label="狀態">
+              <button type="button" data-status="" aria-pressed="true">全部</button>
+              <button type="button" data-status="sent" aria-pressed="false">已送出</button>
+              <button type="button" data-status="failed" aria-pressed="false">送出失敗</button>
+            </div>
+            <div class="seg" id="sent-range" role="group" aria-label="期間">
+              <button type="button" data-days="7" aria-pressed="false">7 天</button>
+              <button type="button" data-days="30" aria-pressed="true">30 天</button>
+              <button type="button" data-days="0" aria-pressed="false">全部</button>
+            </div>
+          </div>
+        </header>
+        <p class="banner" id="sent-privacy">這裡是助理管理頁<strong>唯一</strong>看得到員工文字的地方，而且只有員工自己預覽後按「確認送出」的那一則；其他對話、統計、設定一律看不到任何員工的問題與回答。</p>
+        <p id="sent-error" class="banner bad" role="alert" hidden></p>
+        <div id="sent-tiles" class="tiles" aria-live="polite"></div>
+        <div class="card">
+          <div class="table-wrap sent-table-wrap">
+            <table id="sent-table" role="table" aria-labelledby="title-sent">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader">時間</th>
+                  <th scope="col" role="columnheader">提交人</th>
+                  <th scope="col" role="columnheader">建議部門</th>
+                  <th scope="col" role="columnheader">問題與補充</th>
+                  <th scope="col" role="columnheader">狀態</th>
+                  <th scope="col" role="columnheader">管理部卡片</th>
+                </tr>
+              </thead>
+              <tbody role="rowgroup"></tbody>
+            </table>
+          </div>
+          <p class="empty" id="sent-empty" hidden>這段期間沒有人送出。</p>
+          <div class="actions"><button type="button" class="btn" id="sent-more" hidden>載入更多</button><span class="hint" id="sent-hint"></span></div>
+        </div>
+      </section>
+
+      <!-- ───────── 設定 ───────── -->
+      <section class="view" id="view-settings" data-view="settings" aria-labelledby="title-settings" hidden>
+        <header class="view-head">
+          <div>
+            <h2 id="title-settings">設定</h2>
+            <p class="sub">按「儲存」後馬上生效，不用重啟。<span id="saved-at"></span></p>
+          </div>
+        </header>
+        <p id="settings-message" class="banner" role="status" hidden></p>
+
+        <form id="settings" autocomplete="off">
+          <section class="card group" id="group-service" aria-labelledby="group-service-title">
+            <h3 id="group-service-title">服務</h3>
+            <label class="row switch danger">
+              <span class="row-text"><strong>暫停助理</strong><small>暫停後不接新問題（正在回答的可以跑完），員工會看到暫停說明。</small></span>
+              <input type="checkbox" name="paused" role="switch">
+            </label>
+          </section>
+
+          <section class="card group" aria-labelledby="group-answer-title">
+            <h3 id="group-answer-title">回答方式</h3>
+            <label class="row switch">
+              <span class="row-text"><strong>知識庫查不到時用常識補充</strong><small>一定會標明「未經公司資料確認」；關閉後查不到就只回報查不到。</small></span>
+              <input type="checkbox" name="general_knowledge_enabled" role="switch">
+            </label>
+            <label class="row switch">
+              <span class="row-text"><strong>提供「再想深入一點」</strong><small>先思考再回答，比較慢也比較耗算力。</small></span>
+              <input type="checkbox" name="deep_enabled" role="switch">
+            </label>
+            <label class="row field">
+              <span class="row-text"><strong>深入思考同時處理的人數</strong><small>超過的人看到「排隊中」，輪到時自動開始。範圍 1～20。</small></span>
+              <input type="number" name="deep_max_concurrent" min="1" max="20" step="1" inputmode="numeric">
+            </label>
+          </section>
+
+          <section class="card group" aria-labelledby="group-model-title">
+            <h3 id="group-model-title">模型與門檻</h3>
+            <label class="row field">
+              <span class="row-text"><strong>使用的模型</strong><small>要先確認運算中心有這個模型；只能用英數字與 . _ : / -</small></span>
+              <input type="text" name="llm_model" maxlength="100" spellcheck="false" autocapitalize="off">
+            </label>
+            <div class="row threshold">
+              <div class="row-text">
+                <strong>「查不到」的門檻</strong>
+                <small id="threshold-text"></small>
+                <a class="link" href="#launch">用真實問題校準，不要憑感覺猜 →</a>
+              </div>
+              <div class="threshold-input">
+                <input type="range" id="rag-slider" min="0" max="1" step="0.01" aria-label="「查不到」的門檻（滑桿）">
+                <input type="number" name="rag_min_score" min="0" max="1" step="0.01" inputmode="decimal" aria-label="「查不到」的門檻（數字，0＝不設門檻）">
+              </div>
+            </div>
+          </section>
+
+          <div class="savebar" id="savebar" hidden>
+            <span class="savebar-text" id="dirty-text" role="status"></span>
+            <button type="button" class="btn" id="revert">還原</button>
+            <button type="submit" class="btn primary" id="save">儲存設定</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ───────── 上線準備 ───────── -->
+      <section class="view" id="view-launch" data-view="launch" aria-labelledby="title-launch" hidden>
+        <header class="view-head">
+          <div>
+            <h2 id="title-launch">上線準備</h2>
+            <p class="sub">開放給全公司之前，依序做完這四步。結果只留在畫面上，離開頁面就沒了。</p>
+          </div>
+        </header>
+
+        <ol class="steps">
+          <!-- 1 上線前檢查 -->
+          <li>
+            <details class="step card" id="step-preflight" open>
+              <summary>
+                <span class="step-no" aria-hidden="true">1</span>
+                <span class="step-title"><strong>上線前檢查</strong><small>設定、知識庫、運算中心與算力上限</small></span>
+                <span class="status" id="status-preflight" data-tone="">尚未執行</span>
+              </summary>
+              <div class="step-body">
+                <div class="actions">
+                  <button type="button" class="btn primary" id="preflight-run" data-icon="play" data-size="16">開始檢查</button>
+                  <span class="hint">最久約 1～2 分鐘，不會問 AI 任何問題</span>
+                </div>
+                <details class="info">
+                  <summary data-icon="info" data-size="16">說明</summary>
+                  <p>只讀取、不呼叫 AI。知識庫用的是你自己的身分，所以「查得到幾個」只代表你的範圍。畫面不會顯示任何金鑰或網址。</p>
+                </details>
+                <p id="preflight-message" class="banner" role="status" hidden></p>
+                <div id="preflight-result" hidden>
+                  <div id="preflight-meter" class="meter-row"></div>
+                  <p id="preflight-summary" class="banner" role="status"></p>
+                  <div id="preflight-list" class="check-groups"></div>
+                </div>
+              </div>
+            </details>
+          </li>
+
+          <!-- 2 模型思考檢查 -->
+          <li>
+            <details class="step card" id="step-probe">
+              <summary>
+                <span class="step-no" aria-hidden="true">2</span>
+                <span class="step-title"><strong>模型思考檢查</strong><small>確認模型會不會送出思考內容</small></span>
+                <span class="status" id="status-probe" data-tone="">尚未執行</span>
+              </summary>
+              <div class="step-body">
+                <div class="actions">
+                  <input type="text" id="probe-model" class="text-input" maxlength="100" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="要檢查的模型名稱（留空＝目前的模型）" placeholder="模型名稱（留空＝目前的模型）">
+                  <button type="button" class="btn primary" id="probe-run" data-icon="play" data-size="16">檢查模型思考</button>
+                  <span class="hint" id="probe-status"></span>
+                </div>
+                <details class="info">
+                  <summary data-icon="info" data-size="16">說明</summary>
+                  <p>用「再想深入一點」的實際設定問模型一個很短的題目，看它有沒有送出思考內容、從哪個欄位送。換模型之前可以先填新的模型名稱試試。不送思考內容的模型，員工按「再想深入一點」看不到思考過程，建議到「設定」關閉那個功能。</p>
+                </details>
+                <p id="probe-result" class="banner" role="status" hidden></p>
+              </div>
+            </details>
+          </li>
+
+          <!-- 3 校準門檻 -->
+          <li>
+            <details class="step card" id="step-calibrate">
+              <summary>
+                <span class="step-no" aria-hidden="true">3</span>
+                <span class="step-title"><strong>校準「查不到」的門檻</strong><small>用真實問題決定分數要多高才算查得到</small></span>
+                <span class="status" id="status-calibrate" data-tone="">尚未設定</span>
+              </summary>
+              <div class="step-body">
+                <details class="info">
+                  <summary data-icon="info" data-size="16">怎麼用</summary>
+                  <p>貼上員工真實會問的問題，一行一題。行首寫 <code>+</code> 代表「知識庫應該查得到」，寫 <code>-</code> 代表「不應該查得到」（公司沒有這類資料），不標示的只看分數。兩種標示各至少 3 題，才會給建議門檻。</p>
+                  <p>只查知識庫，<strong>不呼叫 AI，也不存任何問題</strong>；用的是你自己的知識庫權限。一次最多 100 題。</p>
+                </details>
+                <textarea id="replay-input" rows="8" spellcheck="false" aria-label="要校準的問題，一行一題"
+                  placeholder="+ 出差報帳要附哪些單據？&#10;+ 特休怎麼請？&#10;- 公司明年的股價會漲嗎？&#10;一行沒有標示的問題"></textarea>
+                <div class="actions">
+                  <button type="button" class="btn primary" id="replay-run" data-icon="play" data-size="16">開始校準</button>
+                  <span class="hint" id="replay-status"></span>
+                </div>
+                <p id="replay-message" class="banner" role="status" hidden></p>
+                <div id="replay-result" hidden>
+                  <p id="replay-summary" class="banner"></p>
+                  <div class="actions flush">
+                    <button type="button" class="btn primary" id="apply-threshold" hidden>套用建議門檻</button>
+                  </div>
+                  <figure class="subcard">
+                    <figcaption class="card-head">
+                      <div>
+                        <h4>各種門檻的效果</h4>
+                        <ul class="legend">
+                          <li><span class="swatch s1"></span>該查到的查到了（召回率）</li>
+                          <li><span class="swatch s2"></span>不該查到的被誤答（誤答率）</li>
+                        </ul>
+                      </div>
+                      <button type="button" class="chip-btn" id="sweep-toggle" aria-pressed="false" data-icon="table" data-size="15">表格</button>
+                    </figcaption>
+                    <div id="sweep-chart"></div>
+                    <div class="table-wrap" id="sweep-table-wrap" hidden>
+                      <table id="replay-sweep">
+                        <thead><tr><th scope="col">門檻</th><th scope="col">該查到的：查到</th><th scope="col">不該查到的：被誤答</th><th scope="col">召回率</th><th scope="col">誤答率</th></tr></thead>
+                        <tbody></tbody>
+                      </table>
+                    </div>
+                    <p class="hint">召回率越高越好、誤答率越低越好。建議門檻取「召回率減誤答率」最大的；分數相同時取較高的，因為公司規定答錯比查不到更糟。</p>
+                  </figure>
+                  <details class="info">
+                    <summary data-icon="info" data-size="16">逐題結果</summary>
+                    <div class="table-wrap">
+                      <table id="replay-items">
+                        <thead><tr><th scope="col">#</th><th scope="col">標示</th><th scope="col">最高分</th><th scope="col">關鍵字分</th><th scope="col">最佳出處</th></tr></thead>
+                        <tbody></tbody>
+                      </table>
+                    </div>
+                  </details>
+                </div>
+              </div>
+            </details>
+          </li>
+
+          <!-- 4 答案品質回放 -->
+          <li>
+            <details class="step card" id="step-answers">
+              <summary>
+                <span class="step-no" aria-hidden="true">4</span>
+                <span class="step-title"><strong>答案品質回放</strong><small>同一批問題，快答與「再想深入一點」各跑一次</small></span>
+                <span class="status" id="status-answers" data-tone="">尚未執行</span>
+              </summary>
+              <div class="step-body">
+                <details class="info">
+                  <summary data-icon="info" data-size="16">怎麼用</summary>
+                  <p>格式同上一步（一行一題，<code>+</code>＝知識庫應該有、<code>-</code>＝不該有）。標示過的題目會自動判斷：該有的有沒有依據資料回答、不該有的有沒有被亂答或用常識編造公司內部的事實（回答裡有數字會請你看一下）。</p>
+                  <p>這是<strong>真的在問助理</strong>：真的查知識庫、呼叫 AI，一題一題依序跑，用你自己的權限與名額（每人一則、深入思考的人數上限都照樣算）。深入思考一題可能要好幾分鐘，<strong>跑的時候請不要關掉這個畫面</strong>，也不要同時用同一個帳號在助理視窗發問。不存任何問題或回答。一次最多 20 題。</p>
+                </details>
+                <textarea id="answers-input" rows="8" spellcheck="false" aria-label="要回放答案的問題，一行一題"
+                  placeholder="+ 出差報帳要附哪些單據？&#10;+ 特休怎麼請？&#10;- 公司明年的股價會漲嗎？&#10;一行沒有標示的問題"></textarea>
+                <div class="actions">
+                  <label class="inline"><input type="checkbox" id="mode-fast" checked> 快答</label>
+                  <label class="inline"><input type="checkbox" id="mode-deep" checked> 再想深入一點</label>
+                  <button type="button" class="btn primary" id="answers-run" data-icon="play" data-size="16">開始回放</button>
+                  <button type="button" class="btn" id="answers-stop" hidden>停止</button>
+                  <span class="hint" id="answers-status"></span>
+                </div>
+                <progress id="answers-progress" class="progress" max="1" value="0" hidden aria-label="回放進度"></progress>
+                <p id="answers-message" class="banner" role="status" hidden></p>
+
+                <div id="answers-result" hidden>
+                  <p id="answers-summary" class="banner"></p>
+
+                  <figure class="subcard" id="answers-compare-card" hidden>
+                    <figcaption class="card-head">
+                      <div>
+                        <h4>時間與判定</h4>
+                        <ul class="legend">
+                          <li><span class="swatch s1"></span>快答</li>
+                          <li><span class="swatch s2"></span>再想深入一點</li>
+                        </ul>
+                      </div>
+                      <button type="button" class="chip-btn" id="answers-toggle" aria-pressed="false" data-icon="table" data-size="15">表格</button>
+                    </figcaption>
+                    <div id="answers-pairs"></div>
+                    <div class="verdicts" id="answers-verdicts"></div>
+                    <div class="table-wrap" id="answers-table-wrap" hidden>
+                      <table id="answers-compare">
+                        <thead><tr><th scope="col">項目</th><th scope="col">快答</th><th scope="col">再想深入一點</th></tr></thead>
+                        <tbody></tbody>
+                      </table>
+                    </div>
+                    <p class="hint">首字時間＝從送出到看到第一個字（含排隊）；完整時間＝到回答結束（含排隊、思考與自我檢查）。「中位」是一半的題目比它快，「90%」是九成的題目比它快。每一列各自縮放，長條尖端寫著實際的時間。</p>
+                  </figure>
+
+                  <h4 class="sub-title">兩種模式結果不同的題目</h4>
+                  <ul id="answers-diff" class="plain"></ul>
+
+                  <h4 class="sub-title">逐題結果</h4>
+                  <div id="answers-items" class="answers"></div>
+                  <p class="hint">判定只是機械式的檢查，<strong>答案對不對、好不好要靠人看</strong>；展開每一題可以並排讀到快答與深入思考的完整回答。</p>
+                </div>
+              </div>
+            </details>
+          </li>
+        </ol>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="/static/admin/admin.js"></script>
+</body>
+</html>

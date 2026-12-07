@@ -1,0 +1,44 @@
+node_modules/
+build/
+dist/
+coverage/
+__pycache__/
+*.pyc
+.DS_Store
+*.log
+.env*
+!.env.example
+!.env.iam.example
+
+.venv/
+.breeze-venv/
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+# Python
+__pycache__/
+*.pyc
+venv/
+.env
+
+# App runtime files
+config.yaml
+outputs/
+uploads/
+run_history/*
+!run_history/.gitkeep
+user_state/*
+!user_state/.gitkeep
+knowledge_base/workspaces/*/*
+!knowledge_base/workspaces/*/README.md
+*.wav
+*.mp3
+*.m4a
+
+# Docker / logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

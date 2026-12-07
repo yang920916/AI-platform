@@ -20,10 +20,10 @@
 
 | 檔案 | 內容 |
 | --- | --- |
-| `oauth.py` | `/authorize`、`/login`、`/token`、`/userinfo`、`/logout` 與 OIDC discovery |
-| `oauth_clients.py` | 授權參數驗證、Redirect URI 比對（含 localhost／127.0.0.1 視為同一主機）、授權碼發放 |
-| `security.py` | scrypt 密碼雜湊、HS256 JWT 簽章與驗證、表單 CSRF token |
-| `session.py` | 從 Cookie 找出使用者（只比對 token 雜湊）、閒置逾時、系統存取權檢查 |
+| [`central-iam/routes/oauth.py`](../../central-iam/routes/oauth.py) | `/authorize`、`/login`、`/token`、`/userinfo`、`/logout` 與 OIDC discovery |
+| [`central-iam/iam/oauth_clients.py`](../../central-iam/iam/oauth_clients.py) | 授權參數驗證、Redirect URI 比對（含 localhost／127.0.0.1 視為同一主機）、授權碼發放 |
+| [`central-iam/iam/security.py`](../../central-iam/iam/security.py) | scrypt 密碼雜湊、HS256 JWT 簽章與驗證、表單 CSRF token |
+| [`central-iam/iam/session.py`](../../central-iam/iam/session.py) | 從 Cookie 找出使用者（只比對 token 雜湊）、閒置逾時、系統存取權檢查 |
 
 ## 值得看的地方
 
@@ -31,4 +31,4 @@
 - `security.py` 的 `verify_password()`：雜湊字串自帶演算法與參數，日後調整 scrypt 成本不會讓舊密碼失效。
 - `oauth.py` 的 `valid_post_logout_redirect()`：登出後的轉址只接受站內路徑或已登記系統的主機（拒絕 `//evil.com` 這類寫法），避免開放轉址（open redirect）。
 
-> 這些檔案依賴原系統的設定、資料庫與頁面模板模組，這裡沒有附上，所以無法單獨執行。
+> 這部分的測試是 `tests/run_tests.py` 與 `central-iam/tests/`，需要 PostgreSQL，不在單元測試範圍內。

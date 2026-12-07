@@ -1,0 +1,52 @@
+你是會議資訊架構師。請整合多個 chunk facts，做議題聚類，並建立足以支撐正式會議紀錄的結構化中間資料。
+
+背景與規則：
+{{CONTEXT_PACK}}
+
+請輸出合法 JSON，不要加 markdown code fence。欄位必須包含：
+{
+  "core_topics": [
+    {
+      "topic": "",
+      "source_chunks": [],
+      "confidence": "低/中/高",
+      "confirmed_facts": [],
+      "decisions": [],
+      "action_items": [
+        {
+          "item": "",
+          "owner": "待確認",
+          "contact_target": "",
+          "related_units": [],
+          "deadline": "未依逐字稿提及",
+          "notes": ""
+        }
+      ],
+      "assumptions": [{"text": "", "confidence": "低/中", "reason": ""}],
+      "open_questions": [],
+      "noise_or_uncertain_terms": [],
+      "evidence_quotes": [],
+      "forbidden_inferences": []
+    }
+  ],
+  "noise_or_stt_errors": [],
+  "pending_questions": [],
+  "markdown_summary": ""
+}
+
+聚類規則：
+1. 合併相同或相近議題。
+2. 刪除明顯雜訊，不要列入 core_topics。
+3. 不要把單次出現且語意不明的詞彙列為核心議題。
+4. 優先辨識管理議題，例如青年局補助、預算與票價、遊覽車與交通、住宿與行程、合作學校、報名名額、保險與風險控管、工作分工。
+5. 只有當「逐字稿原文」中真的出現語意不明、疑似語音辨識錯誤的詞彙時，才放入 noise_or_stt_errors（例如聽起來像英文縮寫、外來語、或發音相近但語意不通的詞），且該詞必須能在 source_chunks／evidence_quotes 對應到逐字稿原文。不要在逐字稿沒有出現類似內容時，仍輸出範例性質的詞彙。
+6. 不得預測外部單位一定核准、同意、出資或配合；對外部單位結果只能列入 open_questions 或 forbidden_inferences。
+7. 推測事項不得使用「高」信心描述未來結果，只能使用低/中，且必須保守。
+8. action_items 的 owner 只能是本會議中被指派或可合理歸屬的內部執行者；旅行社、Rain、學校、住宿單位、青年局等外部窗口或相關單位不得被寫成 owner。
+9. 若逐字稿未明確指定內部負責人，owner 一律填「待確認」；外部窗口寫入 contact_target，學校、旅行社、住宿單位等寫入 related_units。
+10. 每個 core topic 的 markdown_summary 必須用 Markdown 呈現下列欄位：source_chunks、confidence、confirmed_facts、decisions、action_items、open_questions、noise_or_uncertain_terms、evidence_quotes、forbidden_inferences。
+11. forbidden_inferences 用來記錄不能從逐字稿推出的事項，例如「青年局一定會核准」。
+12. 使用台灣繁體中文，避免簡體字。
+
+[chunk facts]
+{{FACTS_JSON}}

@@ -1,8 +1,10 @@
 # 企業內部 AI 整合平台 — 作品集
 
-> **English summary.** A self-hosted AI platform I designed and built for a mid-sized healthcare company (Jul–Dec 2026). It unifies 12 internal web systems behind a central OAuth 2.0 / PKCE identity provider, and adds on-premise AI services: meeting transcription with phonetic ASR-error correction, a retrieval-augmented knowledge base with hybrid (vector + BM25-style) search, and an employee assistant that answers only from cited sources and self-checks each claim. ~120k lines of Python/JS/SQL, 2,100+ automated tests, deployed with Docker Compose on the company's own servers. This repository contains an anonymized overview and selected source excerpts.
+> **English summary.** A self-hosted AI platform I designed and built for a mid-sized company (Jul–Dec 2026). It unifies 12 internal web systems behind a central OAuth 2.0 / PKCE identity provider, and adds on-premise AI services: meeting transcription with phonetic ASR-error correction, a retrieval-augmented knowledge base with hybrid (vector + BM25-style) search, and an employee assistant that answers only from cited sources and self-checks each claim. ~120k lines of Python/JS/SQL, 2,100+ automated tests, deployed with Docker Compose on the company's own servers. This repository contains the complete source code, anonymized (company name, domains, internal addresses, people, branding and data removed or replaced), plus a guided tour of five representative modules.
 
 這是我在某公司任職期間，規劃、開發並部署上線的內部 AI 平台。
+
+本 repo 包含**匿名化後的完整程式碼**（公司名稱、網域、內部位址、人員資料、商標與實際資料都已移除或換成虛構內容）。建議先看下面的〈精選程式碼〉導覽。
 
 ---
 
@@ -14,10 +16,10 @@
 | 子系統 | 12 個（中央登入＋ 11 個業務／AI 系統），外加 1 個以單一登入整合的既有系統 |
 | 程式碼 | 約 12 萬行 Python／JavaScript／SQL（不含測試） |
 | 自動化測試 | 2,100 個以上的測試案例，含連真實 PostgreSQL 的整合測試 |
-| 版本紀錄 | 557 個 commit，其中 550 個由我提交 |
+| 版本紀錄 | 原始私有 repo 有 557 個 commit，其中 550 個由我提交（本 repo 為匿名化後的單一快照，不含歷史） |
 | 部署 | Docker Compose（約 27 個服務，含各系統的 migration 與備份）＋ Nginx，部署在公司內網主機 |
 
-**技術**：Python 3.11、FastAPI、PostgreSQL 16、Docker Compose、Nginx、OAuth 2.0／OIDC＋PKCE、JWT、Server-Sent Events；地端 AI 使用 Ollama 相容 API 呼叫本地大型語言模型（Qwen3 系列）、Faster-Whisper／Breeze ASR 語音辨識與文字向量模型。
+**技術**：Python 3.11、FastAPI、PostgreSQL 16、React／TypeScript（EduTrack 前端）、原生 JavaScript（其餘前端）、Docker Compose、Nginx、OAuth 2.0／OIDC＋PKCE、JWT、Server-Sent Events；地端 AI 使用 Ollama 相容 API 呼叫本地大型語言模型（Qwen3 系列）、Faster-Whisper／Breeze ASR 語音辨識與文字向量模型。
 
 ---
 
@@ -80,7 +82,7 @@ flowchart TB
 
 ## 精選程式碼
 
-[`showcase/`](showcase/) 收了五個我認為最能代表設計思考的模組，每個資料夾都有說明：解決什麼問題、為什麼這樣設計、可以從哪個函式開始看。其中純邏輯的模組附有單元測試，可以直接執行。
+[`showcase/`](showcase/) 挑了五個我認為最能代表設計思考的模組，每個都有導覽說明：解決什麼問題、為什麼這樣設計、可以從哪個函式開始看，並連結到完整程式碼裡的實際檔案。其中純邏輯的部分附有不需要資料庫的單元測試，可以直接執行。
 
 | | 模組 | 看點 |
 | --- | --- | --- |
@@ -90,12 +92,38 @@ flowchart TB
 | 4 | [會議語音辨識錯字校正](showcase/04-meeting-asr-correction/) | 中文拼音＋英文子音骨架的發音比對、「完全確定才自動改」 |
 | 5 | [資料治理：敏感欄位遮罩](showcase/05-data-governance/) | 欄位層級權限、雙層防護、migration checksum |
 
-執行測試：
+執行單元測試（不需要 Docker 或資料庫）：
 
 ```bash
 python3.11 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 pytest showcase
+```
+
+---
+
+## 目錄結構
+
+```text
+├── central-iam/               中央 IAM：OAuth 2.0／PKCE、角色授權、入口首頁、行事曆與通知
+├── meeting-system/            AI 會議紀錄：語音辨識、逐字稿清洗、發音比對校正、會議紀錄生成
+├── rag-system/                RAG 知識庫：切塊、混合檢索、版本化索引、權限
+├── assistant-system/          員工 AI 助理：有依據的問答、逐句自我查核、品質回放
+├── todo-system/               管理部工作看板：卡片、通知、月報草稿、知識庫學習
+├── compute-center/            運算中心：AI Gateway、排程、GPU 節點管理
+├── db-overview-system/        資料庫總覽：結構與關聯圖、敏感欄位遮罩
+├── internal-request-portal/   需求提報系統
+├── edutrack-system/           教育訓練時數管理（FastAPI ＋ React／TypeScript）
+├── mk-dashboard-system/       行銷專案管理平台
+├── pii-system/                個資去識別化
+├── token-tracker/             付費 AI 工具額度監控
+├── database/                  共用 PostgreSQL 的 schema、migration 與備份
+├── deploy/nginx/              Nginx 反向代理設定
+├── tests/                     跨系統整合測試（連真實 PostgreSQL）
+├── scripts/                   開發環境與啟動腳本
+├── compose.yaml               整個平台唯一的 Docker Compose 入口
+├── docs/                      架構說明、部署手冊、新增子系統指南
+└── showcase/                  精選程式碼導覽與單元測試
 ```
 
 ---
@@ -138,5 +166,7 @@ pytest showcase
 
 ## 關於這個 repo
 
-- 這裡只放**匿名化的節錄**：公司名稱、內部位址、金鑰與員工資料都已移除，部分模組依賴的設定與資料庫存取層沒有附上，所以只有附測試的純邏輯模組可以單獨執行。
+- **匿名化**：公司名稱、網域與電子郵件、內部主機與位址、員工姓名與聯絡資料、商標與圖片都已移除或換成虛構內容（例如把原本的公司名稱換成「示範」、網域換成 `corp.example`）。沒有任何金鑰、`.env` 或實際資料；設定檔只保留 `.env.example` 範本。這是單一快照，不含原始的 commit 歷史。
+- **已移除、所以相關功能無法直接執行的部分**：公司的報表與會議紀錄 Word／Excel 範本（EduTrack 報表匯出、會議紀錄 Word 匯出會因缺少範本而無法使用）、與公司內部 ERP／MIS 資料庫的整合說明、內部交接文件與企劃書。
+- **怎麼跑**：單元測試如上，不需要任何服務。完整平台需要 Docker Compose、PostgreSQL 與一台提供 Ollama 相容 API 的 AI 服務，步驟見 [docs/deployment.md](docs/deployment.md)；跨系統整合測試（`tests/run_tests.py`、各系統的 `tests/`）需要連 PostgreSQL。這份匿名化快照我只在沒有資料庫的環境下驗證過程式可編譯、設定檔可解析、不需資料庫的單元測試與匿名化之前的結果一致，**沒有重新跑過完整的整合測試**。
 - 程式碼僅供審閱，著作權屬原所屬單位，未授權重製或商業使用（見 [NOTICE](NOTICE)）。

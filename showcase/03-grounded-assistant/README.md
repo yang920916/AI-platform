@@ -36,8 +36,8 @@
 
 | 檔案 | 內容 |
 | --- | --- |
-| `answering.py` | 一次提問的完整流程，以 SSE 串流進度、出處與回答 |
-| `self_check.py` | 逐句查核 |
-| `answer_replay.py` | 品質回放與統計 |
+| [`assistant-system/backend/answering.py`](../../assistant-system/backend/answering.py) | 一次提問的完整流程，以 SSE 串流進度、出處與回答 |
+| [`assistant-system/backend/self_check.py`](../../assistant-system/backend/self_check.py) | 逐句查核 |
+| [`assistant-system/backend/answer_replay.py`](../../assistant-system/backend/answer_replay.py) | 品質回放與統計 |
 
-> 依賴 LLM 用戶端、知識庫用戶端與設定模組，這裡沒有附上，無法單獨執行。
+> 測試在 `assistant-system/tests/`，會用假的 LLM 與知識庫跑完整流程，需要 PostgreSQL。

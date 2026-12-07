@@ -1,0 +1,118 @@
+/* 知識庫頁：沿用看板與月報頁的語言——標題橫條（帶橘色底線）、便條卡片（左邊色帶是這一類的顏色）。顏色一律用 tokens.css 的變數。 */
+.ln-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 0 0 22px; }
+.ln-card { display: grid; align-content: start; gap: 6px; padding: 12px 14px 12px 18px; border: 1px solid var(--card-line); border-left: 4px solid var(--label-blue); border-radius: 8px; background: var(--card); box-shadow: var(--shadow-sm); }
+.ln-card h3 { margin: 0; color: var(--text-2); font-size: 12.5px; font-weight: 800; }
+.ln-card .rp-note { margin: 0; }
+.ln-big { font-size: 34px; font-weight: 300; line-height: 1.1; font-variant-numeric: tabular-nums; }
+
+/* 頁面頂端的兩顆圖示（上線檢查、每日學習設定）：檢查圖示的角落顯示還沒完成的項數 */
+.ln-tool { position: relative; width: 34px; height: 34px; color: var(--text-2); }
+.ln-tool .icon { width: 19px; height: 19px; }
+.ln-badge { position: absolute; top: 0; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--warn); color: #1d1405; font-size: 10.5px; font-weight: 800; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; pointer-events: none; }
+.ln-badge[hidden] { display: none; }
+
+/* 狀態小標 */
+.ln-run-status { display: inline-block; justify-self: start; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 999px; color: var(--text-2); font-size: 12px; font-weight: 700; line-height: 1.8; }
+.ln-run-status.done { border-color: var(--ok); color: var(--ok); }
+.ln-run-status.failed, .ln-run-status.interrupted { border-color: var(--danger); color: var(--danger); }
+.ln-run-status.running, .ln-run-status.queued { border-color: var(--info); color: var(--info); }
+
+/* 上線檢查（小視窗裡） */
+.ln-check-sum { margin: 0; padding: 6px 12px; border-radius: 999px; justify-self: start; font-size: 12.5px; font-weight: 800; }
+.ln-check-sum.todo { background: color-mix(in srgb, var(--warn) 20%, transparent); color: var(--text); }
+.ln-check-sum.ok { background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--text); }
+.ln-checks { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ln-check { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--card-line); border-left: 4px solid var(--label-gray); border-radius: 8px; background: var(--card); }
+.ln-check.ok { border-left-color: var(--ok); }
+.ln-check.todo { border-left-color: var(--warn); }
+.ln-check-mark { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 50%; background: var(--surface-3); color: var(--muted); }
+.ln-check.ok .ln-check-mark { background: color-mix(in srgb, var(--ok) 22%, transparent); color: var(--ok); }
+.ln-check.todo .ln-check-mark { background: color-mix(in srgb, var(--warn) 20%, transparent); color: var(--warn); }
+.ln-check-mark .icon { width: 14px; height: 14px; }
+.ln-check-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ln-check-text strong { font-size: 14px; }
+.ln-check-text span { color: var(--text-2); font-size: 12.5px; line-height: 1.6; overflow-wrap: anywhere; }
+.ln-check > .btn { flex: none; }
+.ln-test-row { list-style: none; }
+.ln-test { font-size: 12.5px; color: var(--text-2); }
+.ln-test.ok { color: var(--ok); } .ln-test.bad { color: var(--danger); }
+.ln-error { margin: 0; color: var(--text-2); font-size: 12.5px; line-height: 1.6; overflow-wrap: anywhere; }
+.ln-error.bad { color: var(--danger); }
+
+/* 每日學習設定（小視窗裡） */
+.ln-toggle { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.ln-toggle small { color: var(--muted); font-weight: 400; }
+.ln-time { width: 140px; }
+.ln-boards { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.ln-board { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-size: 13px; font-weight: 400; }
+.ln-manual { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 14px; border: 1px dashed var(--line-strong); border-radius: 8px; }
+.ln-manual > div { display: grid; gap: 2px; min-width: 0; }
+.ln-manual .rp-note { font-size: 12.5px; line-height: 1.6; }
+.ln-manual .btn { flex: none; }
+
+/* 頁籤上的數字 */
+.ln-tab-n { margin-left: 6px; color: var(--muted); font-size: 11.5px; font-weight: 700; }
+
+/* 學習紀錄 */
+.ln-runs { display: grid; gap: 10px; }
+.ln-run { border: 1px solid var(--card-line); border-left: 4px solid var(--label-gray); border-radius: 8px; background: var(--card); box-shadow: var(--shadow-sm); }
+.ln-run.done { border-left-color: var(--ok); } .ln-run.failed, .ln-run.interrupted { border-left-color: var(--danger); } .ln-run.skipped { border-left-color: var(--label-gray); }
+.ln-run > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 14px; cursor: pointer; list-style: none; }
+.ln-run > summary::-webkit-details-marker { display: none; }
+.ln-run-kind { font-weight: 800; font-size: 14px; }
+.ln-run-when { color: var(--text-2); font-size: 12.5px; }
+.ln-run-counts { flex: 1; min-width: 160px; color: var(--text-2); font-size: 12.5px; text-align: right; }
+.ln-run-body { display: grid; gap: 10px; padding: 4px 14px 14px; border-top: 1px dashed var(--line-strong); }
+.ln-facts { display: grid; gap: 2px; margin: 8px 0 0; padding-left: 18px; color: var(--text-2); font-size: 12.5px; line-height: 1.6; }
+
+/* 明細（每一個新增、更新、略過…） */
+.ln-items { display: grid; gap: 8px; }
+.ln-item { --tone: var(--label-gray); padding: 8px 12px 8px 14px; border: 1px solid var(--line); border-left: 4px solid var(--tone); border-radius: 6px; background: var(--surface-2); }
+.ln-item.green { --tone: var(--label-green); } .ln-item.blue { --tone: var(--label-blue); } .ln-item.teal { --tone: var(--label-teal); }
+.ln-item.orange { --tone: var(--label-orange); } .ln-item.red { --tone: var(--label-red); } .ln-item.gray { --tone: var(--label-gray); }
+.ln-fold-head, .ln-entry-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.ln-fold-head strong { min-width: 0; font-size: 13.5px; overflow-wrap: anywhere; }
+.ln-act { padding: 0 8px; border-radius: 4px; background: var(--tone); color: #fff; font-size: 11.5px; font-weight: 800; line-height: 1.7; }
+.ln-kind { padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 4px; color: var(--text-2); font-size: 11.5px; font-weight: 700; line-height: 1.7; }
+.ln-ref { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.ln-who { color: var(--muted); font-size: 12px; }
+.ln-reason { margin: 0; color: var(--text-2); font-size: 12.5px; line-height: 1.6; overflow-wrap: anywhere; }
+.ln-diff { display: grid; gap: 4px; font-size: 12.5px; line-height: 1.6; }
+.ln-before, .ln-after { padding: 4px 8px; border-radius: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ln-before { background: color-mix(in srgb, var(--danger) 8%, transparent); color: var(--text-2); }
+.ln-after { background: color-mix(in srgb, var(--ok) 10%, transparent); }
+.ln-before b, .ln-after b { margin-right: 8px; color: var(--muted); font-size: 11.5px; }
+.ln-sources { color: var(--text-2); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.ln-sources a { color: var(--link); text-decoration: none; }
+.ln-sources a:hover { text-decoration: underline; }
+
+/* 可收合的條目（知識條目、學習紀錄的明細、管理者的整理）：標題列一直在，內容收在箭頭後面 */
+.ln-fold > summary { cursor: pointer; list-style: none; }
+.ln-fold > summary::-webkit-details-marker { display: none; }
+.ln-fold > summary::before { content: ""; flex: none; width: 6px; height: 6px; margin-right: 2px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg); transition: transform .12s; }
+.ln-fold[open] > summary::before { transform: rotate(45deg); }
+.ln-fold > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.ln-flat > .ln-fold-head { padding-left: 12px; } /* 沒有內容可收的條目：跟有箭頭的標題對齊 */
+.ln-fold-body { display: grid; gap: 6px; margin-top: 8px; padding-left: 12px; }
+.ln-fold-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin: 0 0 8px; }
+.ln-fold-bar .rp-note { margin: 0; flex: 1 1 260px; min-width: 0; }
+.ln-fold-tools { display: inline-flex; gap: 4px; flex: none; }
+.ln-items-wrap { display: grid; gap: 6px; }
+
+/* 知識條目 */
+.ln-filters { display: grid; gap: 10px; margin: 0 0 8px; }
+.ln-entries { display: grid; gap: 10px; }
+.ln-entry { --stripe: var(--label-blue); padding: 10px 14px 8px 16px; border: 1px solid var(--card-line); border-left: 4px solid var(--stripe); border-radius: 8px; background: var(--card); box-shadow: var(--shadow-sm); }
+.ln-entry.edited, .ln-entry.created { --stripe: var(--label-green); }
+.ln-entry.off { opacity: .7; }
+.ln-fold-head .spacer { flex: 1; }
+.ln-entry-body { margin: 0; font-size: 14px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ln-entry-foot { justify-content: space-between; }
+
+/* 月報依據裡的知識庫條目 */
+.rd-kb { font-weight: 800; color: var(--text); overflow-wrap: anywhere; }
+
+@media (max-width: 640px) {
+  .ln-check { flex-wrap: wrap; }
+  .ln-run-counts { text-align: left; }
+}

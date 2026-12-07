@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  apioff-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: apioff-worker
+    restart: always
+    # Linux 建議使用 host 模式，容器可直接存取本機 127.0.0.1:11434 的 Ollama，無須修改 Ollama 綁定設定
+    network_mode: "host"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # 若在 Windows Docker Desktop 運行，請註解掉 network_mode: "host" 並取消下方 ports 註解：
+    # ports:
+    #   - "8090:8090"
+    environment:
+      - WORKER_PORT=8090
+      - WORKER_API_KEY=sk-worker-default-secret
+      - OLLAMA_BASE_URL=http://127.0.0.1:11434
+      # 母機位址（例如 http://<母機>:8451）：用環境變數或同資料夾的 .env 帶入，不寫進 Git
+      - MASTER_URL=${MASTER_URL:-}
+      # 母機有設定 CLUSTER_REGISTER_TOKEN 時，這裡要填同一個值
+      - CLUSTER_REGISTER_TOKEN=${CLUSTER_REGISTER_TOKEN:-}
+      # 節點自訂名稱 (例如 gpu-node-1, 3090, GB10，未填則自動偵測 GPU 型號)
+      - WORKER_NODE_NAME=gpu-node-1
+      # 語音模型本地快取目錄
+      - HF_HOME=/root/.cache/huggingface
+      # 語音平行運算槽位數 (預設 2 槽)
+      - WORKER_AUDIO_CONCURRENCY=2
+    volumes:
+      # 持久化快取 HuggingFace / Faster-Whisper 模型，重啟容器免重複自網路下載
+      - ./model_cache:/root/.cache/huggingface
+      # 掛載腳本便於即時熱更新 (免每次重 build 映像檔)
+      - ./worker_agent.py:/app/worker_agent.py
+      - ./whisper_service.py:/app/whisper_service.py
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, utility]             # 掛載 NVIDIA 驅動與 nvidia-smi 穿透至容器

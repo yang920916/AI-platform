@@ -1,0 +1,9 @@
+:root{font-family:Inter,"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;color:#111827;background:#f4f5f8}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px}
+main{width:min(460px,100%);background:#fff;border:1px solid #dfe3eb;border-radius:18px;padding:34px 30px;box-shadow:0 16px 36px rgba(19,26,42,.08)}
+.brand{font-size:12px;font-weight:800;letter-spacing:.16em;color:#3157ed;margin-bottom:8px}
+h1{margin:0 0 12px;font-size:28px;letter-spacing:-.03em}
+p{margin:0 0 22px;line-height:1.7;color:#475467}
+.button{display:inline-block;margin:0 8px 8px 0;padding:11px 16px;border-radius:11px;background:#131a2a;color:#fff;font-weight:750;text-decoration:none}
+.button.secondary{background:#fff;color:#111827;border:1px solid #dfe3eb}

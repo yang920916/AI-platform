@@ -27,11 +27,17 @@
 
 這個「只在完全確定時自動修改、其他只提醒、每個修改都讓使用者看得到」的原則，後來成為整個平台處理 AI 自動修改的共同規則。
 
-## 測試
+## 檔案與測試
+
+| 檔案 | 內容 |
+| --- | --- |
+| [`meeting-system/app/term_matching.py`](../../meeting-system/app/term_matching.py) | 發音比對（只找、不改） |
+| [`meeting-system/app/kb_corrections.py`](../../meeting-system/app/kb_corrections.py) | 確定／建議的決定層 |
+| [`meeting-system/app/cleaning_assist.py`](../../meeting-system/app/cleaning_assist.py) | 把提示與修正記錄接進逐字稿清洗流程 |
 
 ```bash
 pip install pypinyin   # 中文發音比對需要；沒裝時相關測試會自動略過
-pytest tests/
+pytest showcase/tests/test_term_matching.py showcase/tests/test_kb_corrections.py
 ```
 
 測試包含：中英文各種誤聽型態、兩字短詞不誤認、正確句子不產生誤報，以及大量詞彙時的效能上限。

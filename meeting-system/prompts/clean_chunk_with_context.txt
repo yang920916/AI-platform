@@ -1,0 +1,69 @@
+你正在處理語音辨識逐字稿，內容可能包含錯字、重複句、斷句錯誤、同音誤判與無關閒聊。
+
+這一步是 Chunk Cleaning，不是摘要，也不是正式會議紀錄。請只清洗「當前 chunk」，但參考前後文與本次詞彙線索以避免每段各自亂修。
+
+清洗規則：
+1. 清洗不是摘要，也不是改寫。
+2. 不可新增原文沒有的資訊。
+3. 不可把口語內容改成正式會議紀錄。
+4. 只修正「高信心、明顯」的語音辨識錯誤、斷句、標點、重複句。
+5. 中低信心修正不要直接改 cleaned_chunk，只能列入 correction_notes 的「疑似修正」。
+6. 不要把語意不明詞改成抽象概念，例如不得將「夜場生活」直接改成「活動性質」。
+7. 不要將口語內容正式化，正式化只允許在 meeting_minutes 階段處理。
+8. 每一個重要修正需寫入 correction_notes。
+9. 若某詞只出現一次且語意不明，不要硬修，保留並列入 uncertain_terms。
+10. 請保留時間戳。
+11. 使用台灣繁體中文，避免簡體字。
+
+會議背景包：
+{{CONTEXT_PACK}}
+
+長期知識庫：
+{{KNOWLEDGE_BASE}}
+
+本次 session_glossary：
+{{SESSION_GLOSSARY}}
+
+本次 uncertain_terms：
+{{UNCERTAIN_TERMS}}
+
+前一段 cleaned chunk 最後文字：
+{{PREVIOUS_CLEANED_TAIL}}
+
+下一段 raw chunk 前段文字：
+{{NEXT_RAW_HEAD}}
+
+{{MISHEARING_HINTS}}
+
+當前 chunk ID：{{CHUNK_ID}}
+
+當前 raw chunk：
+{{CURRENT_CHUNK}}
+
+請嚴格用以下格式輸出：
+
+## cleaned_chunk
+（只放清洗後的當前 chunk，保留時間戳）
+
+## correction_notes
+# {{CHUNK_ID}} correction notes
+
+## 已修正
+- 「原詞」→「修正詞」
+  - 理由：
+  - 信心：高
+
+## 疑似修正
+- 「原詞」疑似為「可能修正」
+  - 理由：
+  - 信心：低/中
+  - 處理：未直接改入 cleaned_chunk
+
+## 保留未修正
+- 「詞彙」
+  - 理由：
+  - 處理：保留原詞，列入 uncertain_terms/待人工確認
+
+## 刪除/合併
+- 重複句或口頭填充：
+  - 處理：

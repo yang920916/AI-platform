@@ -1,0 +1,81 @@
+/* 頂端列與看板（列表＝大卡片、卡片＝小卡片）。 */
+.topbar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 12px; height: var(--topbar-h); padding: 0 18px; background: var(--topbar); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: baseline; gap: 10px; font-weight: 800; font-size: 17px; letter-spacing: .02em; }
+.brand small { color: var(--muted); font-weight: 600; font-size: 12px; }
+.topbar .spacer { flex: 1; }
+.mode-pill { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid var(--line-strong); color: var(--muted); }
+.sync-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; }
+.sync-pill:hover { background: var(--surface-3); color: var(--text); }
+.sync-pill.ok .dot { background: var(--ok); } .sync-pill.bad .dot { background: var(--danger); } .sync-pill.off .dot { background: var(--faint); }
+.sync-pill .dot { width: 8px; height: 8px; border-radius: 50%; }
+.sync-pill.busy svg { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.topbar a.btn { text-decoration: none; }
+
+.board { display: flex; align-items: flex-start; gap: 26px; padding: 22px 22px 88px; height: calc(100vh - var(--topbar-h)); overflow-x: auto; overflow-y: hidden; }
+.board-empty { margin: 80px auto; color: var(--muted); }
+.board-start-error { display: grid; justify-items: center; gap: 12px; text-align: center; }
+
+/* 列表：沒有外框，只留一條帶橘色底線的標題橫條；卡片像一張張浮在桌面上的便條。 */
+.list { flex: 0 0 296px; display: flex; flex-direction: column; max-height: 100%; }
+.list.dragging { opacity: .45; }
+.list-head { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 9px 6px 8px 14px; background: var(--surface); border-bottom: 3px solid var(--accent); border-radius: 8px 8px 0 0; box-shadow: var(--shadow-sm); }
+.list.can-edit .list-head { cursor: grab; }
+.list-title { flex: 1; min-width: 0; margin: 0; font-size: 14px; font-weight: 800; overflow-wrap: anywhere; }
+.list-title-input { flex: 1; font-weight: 800; font-size: 14px; }
+.list-count { color: var(--muted); font-weight: 300; font-size: 22px; line-height: 1; }
+.list-head .icon-btn { width: 32px; height: 32px; }
+.list-body { display: flex; flex-direction: column; gap: 10px; padding: 0 2px 8px; overflow-y: auto; min-height: 12px; }
+.list-body.drop-target { background: color-mix(in srgb, var(--accent) 8%, transparent); border-radius: var(--radius); }
+.list-empty { padding: 14px 8px; text-align: center; color: var(--muted); font-size: 13px; }
+.list-foot { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 10px; }
+.add-card-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 8px; border: 1px dashed var(--line-strong); background: transparent; color: var(--muted); font-weight: 700; border-radius: var(--radius-sm); }
+.add-card-btn:hover { background: var(--surface-3); border-color: var(--muted); color: var(--text); }
+.composer { padding: 0 2px 10px; }
+.composer .textarea { min-height: 56px; margin-bottom: 8px; }
+.composer-actions { display: flex; gap: 8px; align-items: center; }
+.drop-indicator { height: 3px; border-radius: 3px; background: var(--accent); margin: 1px 0; flex: none; }
+.drop-indicator.vertical { width: 3px; height: 120px; margin: 0 -6px; align-self: flex-start; }
+.add-list { flex: 0 0 296px; }
+.add-list .add-list-btn { width: 100%; justify-content: flex-start; padding: 12px 14px; background: color-mix(in srgb, var(--list) 70%, transparent); border: 1px dashed var(--line-strong); border-radius: var(--radius-lg); color: var(--muted); font-weight: 700; }
+.add-list .add-list-btn:hover { color: var(--text); border-color: var(--muted); }
+.add-list .composer { padding: 12px; background: var(--list); border: 1px solid var(--list-line); border-radius: var(--radius-lg); }
+
+/* 小卡片（格線：標題一列、徽章與頭像併成一列、標籤最後）。左邊的色帶＝標籤顏色（見下面）。 */
+.card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 0; padding: 12px 12px 11px 14px; background: var(--card); border: 1px solid var(--card-line); border-radius: 8px; box-shadow: 0 1px 0 rgba(0, 0, 0, .18), 0 6px 14px -8px rgba(0, 0, 0, .55); cursor: pointer; transition: background .1s, border-color .1s, box-shadow .1s; }
+.card:hover { background: var(--card-hover); border-color: var(--line-strong); box-shadow: 0 1px 0 rgba(0, 0, 0, .18), 0 10px 20px -8px rgba(0, 0, 0, .65); }
+.card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.card.dragging { opacity: .35; }
+.card.can-edit { cursor: grab; }
+.card-head { grid-column: 1 / -1; grid-row: 1; }
+.card-title { font-size: 14.5px; font-weight: 700; overflow-wrap: anywhere; }
+.card-badges { grid-column: 1; grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 8px 0 0; }
+.card-badges:empty { display: none; }
+.card-badges .badge { padding: 1px 4px; }
+.card-badges .badge.due, .card-badges .badge.checklist.complete, .card-badges .badge.source { padding: 1px 7px; }
+.card-members { grid-column: 2; grid-row: 2; align-self: end; display: flex; justify-content: flex-end; margin: 6px 0 0; padding: 0; }
+.card-members .avatar { width: 24px; height: 24px; margin-left: -6px; font-size: 10px; }
+.card-labels { grid-column: 1 / -1; grid-row: 3; display: flex; flex-wrap: wrap; gap: 4px; margin: 9px 0 0; }
+
+/* 左邊的色帶＝這張卡片的標籤顏色：1 個標籤是一整條，2 個上下各半，3 個以上取前 3 個各三分之一；沒有標籤就是灰色。 */
+.card::before { content: ""; position: absolute; inset: -1px auto -1px -1px; width: 5px; border-radius: 8px 0 0 8px; background: var(--s1, var(--stripe-none)); pointer-events: none; }
+.card:has(.card-labels .chip:nth-child(2))::before { background: linear-gradient(to bottom, var(--s1) 0 50%, var(--s2) 0 100%); }
+.card:has(.card-labels .chip:nth-child(3))::before { background: linear-gradient(to bottom, var(--s1) 0 33.34%, var(--s2) 0 66.67%, var(--s3) 0 100%); }
+.card:has(.card-labels .chip:nth-child(1).red) { --s1: var(--label-red); } .card:has(.card-labels .chip:nth-child(1).orange) { --s1: var(--label-orange); } .card:has(.card-labels .chip:nth-child(1).yellow) { --s1: var(--label-yellow); } .card:has(.card-labels .chip:nth-child(1).green) { --s1: var(--label-green); } .card:has(.card-labels .chip:nth-child(1).teal) { --s1: var(--label-teal); } .card:has(.card-labels .chip:nth-child(1).blue) { --s1: var(--label-blue); } .card:has(.card-labels .chip:nth-child(1).purple) { --s1: var(--label-purple); } .card:has(.card-labels .chip:nth-child(1).pink) { --s1: var(--label-pink); } .card:has(.card-labels .chip:nth-child(1).gray) { --s1: var(--label-gray); }
+.card:has(.card-labels .chip:nth-child(2).red) { --s2: var(--label-red); } .card:has(.card-labels .chip:nth-child(2).orange) { --s2: var(--label-orange); } .card:has(.card-labels .chip:nth-child(2).yellow) { --s2: var(--label-yellow); } .card:has(.card-labels .chip:nth-child(2).green) { --s2: var(--label-green); } .card:has(.card-labels .chip:nth-child(2).teal) { --s2: var(--label-teal); } .card:has(.card-labels .chip:nth-child(2).blue) { --s2: var(--label-blue); } .card:has(.card-labels .chip:nth-child(2).purple) { --s2: var(--label-purple); } .card:has(.card-labels .chip:nth-child(2).pink) { --s2: var(--label-pink); } .card:has(.card-labels .chip:nth-child(2).gray) { --s2: var(--label-gray); }
+.card:has(.card-labels .chip:nth-child(3).red) { --s3: var(--label-red); } .card:has(.card-labels .chip:nth-child(3).orange) { --s3: var(--label-orange); } .card:has(.card-labels .chip:nth-child(3).yellow) { --s3: var(--label-yellow); } .card:has(.card-labels .chip:nth-child(3).green) { --s3: var(--label-green); } .card:has(.card-labels .chip:nth-child(3).teal) { --s3: var(--label-teal); } .card:has(.card-labels .chip:nth-child(3).blue) { --s3: var(--label-blue); } .card:has(.card-labels .chip:nth-child(3).purple) { --s3: var(--label-purple); } .card:has(.card-labels .chip:nth-child(3).pink) { --s3: var(--label-pink); } .card:has(.card-labels .chip:nth-child(3).gray) { --s3: var(--label-gray); }
+
+/* 標籤：細框小標籤（深色字，不是白字實心色塊：橘、綠、青色上的白字對比不夠） */
+.card-labels .chip { padding: 0 8px; background: transparent; color: var(--text-2); border: 1px solid var(--dot, var(--label-gray)); border-radius: 4px; font-size: 12px; font-weight: 600; line-height: 1.6; }
+.card-labels .chip.red { --dot: var(--label-red); } .card-labels .chip.orange { --dot: var(--label-orange); } .card-labels .chip.yellow { --dot: var(--label-yellow); }
+.card-labels .chip.green { --dot: var(--label-green); } .card-labels .chip.teal { --dot: var(--label-teal); } .card-labels .chip.blue { --dot: var(--label-blue); }
+.card-labels .chip.purple { --dot: var(--label-purple); } .card-labels .chip.pink { --dot: var(--label-pink); } .card-labels .chip.gray { --dot: var(--label-gray); }
+
+@media (max-width: 720px) {
+  .topbar { padding: 0 10px; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .topbar::-webkit-scrollbar { display: none; }
+  .topbar > * { flex: none; white-space: nowrap; }
+  .topbar .spacer { flex: 1 0 0; }
+  .board { padding: 12px 12px 80px; gap: 10px; scroll-snap-type: x proximity; }
+  .list, .add-list { flex-basis: min(86vw, 320px); scroll-snap-align: start; }
+}

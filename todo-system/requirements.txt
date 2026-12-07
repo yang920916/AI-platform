@@ -1,0 +1,7 @@
+fastapi>=0.100.0
+uvicorn[standard]>=0.22.0
+psycopg2-binary>=2.9,<3.0
+httpx>=0.27.0
+python-docx>=1.1.0,<2.0    # 月報底稿匯出成 .docx（沒裝只是匯出不能用，不影響其他功能）
+pypdf>=4.0,<7.0            # 每日學習讀 PDF 附件（在獨立子行程裡讀；沒裝只是 PDF 附件不學，會在學習紀錄寫明原因）
+pytest>=7.4.0

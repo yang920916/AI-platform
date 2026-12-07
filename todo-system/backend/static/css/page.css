@@ -1,0 +1,10 @@
+/* 權限不足／已登出這類簡單的提示頁（session_auth.py 的 FORBIDDEN_HTML／LOGGED_OUT_HTML 使用）。 */
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #0c0e11; color: #e8eaed; font-family: Inter, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; }
+main { width: min(480px, 100%); background: #1a1d22; border: 1px solid #2f333b; border-radius: 16px; padding: 34px 32px; box-shadow: 0 18px 50px rgba(0, 0, 0, .5); }
+.brand { font-size: 12px; font-weight: 800; letter-spacing: .14em; color: #eb670e; margin-bottom: 14px; }
+h1 { margin: 0 0 10px; font-size: 24px; }
+p { margin: 0 0 22px; color: #c3c8cf; line-height: 1.7; }
+.button { display: inline-block; padding: 10px 18px; border-radius: 9px; background: #eb670e; color: #fff; font-weight: 700; text-decoration: none; margin: 0 10px 8px 0; }
+.button.secondary { background: transparent; color: #c3c8cf; border: 1px solid #444a54; }

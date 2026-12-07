@@ -1,0 +1,57 @@
+/* 設計代號：顏色、間距、圓角、陰影與兩套配色（奶油玫瑰粉／淡藍奶油黃）。
+ * 所有畫面都只用這裡的變數，換配色或調整密度只需要改 <html> 的 data-theme／data-density。 */
+:root {
+  --font: Inter, "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --ink: #111827; --ink-2: #344054; --muted: #667085; --faint: #98a2b3;
+  --line: #dfe3eb; --line-soft: #edf0f4;
+  --surface: #fff; --surface-2: #f7f8fb; --surface-3: #eef1f6;
+  --radius: 16px; --radius-md: 12px; --radius-sm: 9px;
+  --shadow-sm: 0 2px 6px rgba(19, 26, 42, .06);
+  --shadow-lg: 0 30px 80px rgba(13, 20, 34, .30);
+  --lime: #d9ff57;
+
+  --danger: #c43f24; --danger-bg: #fff0eb; --danger-line: #f4c4b8;
+  --warn: #8a5a00; --warn-bg: #fff4cf; --warn-line: #f1d98a;
+  --ok: #1b7a4a; --ok-bg: #e5f6ec; --ok-line: #b7e3c9;
+  --info: #3157ed; --info-bg: #e9eeff; --info-line: #c4d0ff;
+  --st-todo: #667085; --st-todo-bg: #eef1f6;
+  --st-doing: #3157ed; --st-doing-bg: #e9eeff;
+  --st-blocked: #c43f24; --st-blocked-bg: #fff0eb;
+  --st-done: #1b7a4a; --st-done-bg: #e5f6ec;
+
+  --sidebar-w: 248px; --sidebar-w-collapsed: 76px; --topbar-h: 64px;
+  --pad-row: 12px; --pad-card: 18px; --gap: 16px; --fs: 15px; --fs-sm: 13px;
+}
+
+/* 密度：精簡模式讓同一個畫面放得下更多列。 */
+[data-density="compact"] { --pad-row: 7px; --pad-card: 14px; --gap: 12px; --fs: 14px; --fs-sm: 12.5px; }
+
+/* 配色 B：淡藍奶油黃（預設） */
+[data-theme="tropical"] {
+  --primary: #1f5f8b; --primary-hover: #184e73; --primary-ink: #fff;
+  --accent: #4d91be; --accent-ink: #173f5d; --accent-soft: #dff0fb; --accent-line: #9ccbea; --accent-2: #ffd85a;
+  --side-bg: linear-gradient(160deg, #72b3dd 0%, #a9d7f1 52%, #e0f3ff 100%);
+  --side-ink: #12354f; --side-muted: #315f7e; --side-hover: rgba(255, 255, 255, .45); --side-active: rgba(255, 255, 255, .7); --side-bar: #ffd85a;
+  --side-card: rgba(255, 255, 255, .38); --side-card-line: rgba(255, 255, 255, .62);
+  --bg: radial-gradient(circle at 6% 0%, rgba(121, 185, 228, .30), transparent 32%), radial-gradient(circle at 93% 8%, rgba(255, 229, 133, .26), transparent 28%), linear-gradient(180deg, #f7fcff 0%, #edf8ff 54%, #fffdf3 100%);
+  --head-grad: linear-gradient(90deg, #285d80, #4d91be 60%, #c99a1d);
+  --card-line: #d3e8f6; --card-shadow: 0 14px 34px rgba(69, 125, 162, .10);
+  --bar: linear-gradient(90deg, #4d91be, #8ccdf0);
+  --hero: linear-gradient(135deg, #6fb4df, #a6d8f3 70%, #e9f8ff); --hero-ink: #12354f;
+  --topbar-bg: rgba(247, 252, 255, .82);
+}
+
+/* 配色 A：奶油玫瑰粉 */
+[data-theme="aurora"] {
+  --primary: #b9506f; --primary-hover: #a14160; --primary-ink: #fff;
+  --accent: #c9658a; --accent-ink: #5d263d; --accent-soft: #fbe3ea; --accent-line: #e3a3b8; --accent-2: #ffd9c2;
+  --side-bg: linear-gradient(160deg, #cf7695 0%, #efb4c5 52%, #fde9ee 100%);
+  --side-ink: #4a1d31; --side-muted: #77465a; --side-hover: rgba(255, 255, 255, .42); --side-active: rgba(255, 255, 255, .68); --side-bar: #fff3e9;
+  --side-card: rgba(255, 255, 255, .34); --side-card-line: rgba(255, 255, 255, .6);
+  --bg: radial-gradient(circle at 8% 0%, rgba(239, 180, 197, .28), transparent 31%), radial-gradient(circle at 92% 8%, rgba(255, 225, 214, .32), transparent 28%), linear-gradient(180deg, #fffaf9 0%, #fff1f4 52%, #fff8f2 100%);
+  --head-grad: linear-gradient(90deg, #7a304d, #c25e81 58%, #e4a090);
+  --card-line: #f2d7df; --card-shadow: 0 14px 34px rgba(141, 75, 99, .10);
+  --bar: linear-gradient(90deg, #cf7899, #f2a9ad);
+  --hero: linear-gradient(135deg, #d982a1, #f0afc1 70%, #ffe9ee); --hero-ink: #4a1d31;
+  --topbar-bg: rgba(255, 250, 249, .82);
+}

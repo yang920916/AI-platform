@@ -1,0 +1,128 @@
+/* 歷史頁：沿用看板的語言——「列表」是一條帶橘色底線的標題橫條（沒有外框），裡面的東西像一張張浮在桌面上的便條卡片，
+ * 卡片左邊的色帶是分類顏色（跟看板小卡片的標籤色帶同一種做法）。左邊是篩選與統計兩個「列表」，右邊每一天是一個「列表」。
+ * 顏色一律用 tokens.css 的變數，深淺色兩套都適用。 */
+/* 看板頁整頁是固定高度，base.css 把 html／body 鎖成一個畫面高；歷史頁會一直往下捲，
+ * 要隨內容長高，否則「黏在頂端」的頂端列與日期標題捲過一個畫面高之後就跟著捲走了。 */
+html, body { height: auto; min-height: 100%; }
+.history { max-width: 1180px; margin: 0 auto; padding: 22px 22px 80px; }
+.history .spacer { flex: 1; }
+.history-empty { display: grid; justify-items: center; gap: 12px; margin: 40px auto; padding: 22px 14px; max-width: 420px; border: 1px dashed var(--line-strong); border-radius: var(--radius); color: var(--text-2); text-align: center; }
+
+.hist-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.hist-head h1 { margin: 0; font-size: 22px; letter-spacing: .01em; }
+.hist-count { padding: 2px 10px; border-radius: 999px; background: var(--surface-3); color: var(--text-2); font-size: 12.5px; font-weight: 700; }
+.hist-head a.btn { text-decoration: none; }
+.topbar a.btn.current { background: var(--surface-3); color: var(--text); }
+
+/* 列表標題橫條（跟看板的 .list-head 一樣：底色、橘色底線、上方圓角、右邊一個大而輕的數字） */
+.hist-strip { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 9px 8px 8px 14px; background: var(--surface); border-bottom: 3px solid var(--accent); border-radius: 8px 8px 0 0; box-shadow: var(--shadow-sm); }
+.hist-strip h2 { flex: 1; min-width: 0; margin: 0; font-size: 14px; font-weight: 800; }
+.hist-strip .spacer { flex: 1; }
+.hist-strip-n { color: var(--muted); font-weight: 300; font-size: 22px; line-height: 1; }
+
+.hist-layout { display: grid; grid-template-columns: 296px minmax(0, 1fr); gap: 26px; align-items: start; }
+.hist-side { position: sticky; top: calc(var(--topbar-h) + 14px); display: grid; gap: 22px; max-height: calc(100vh - var(--topbar-h) - 28px); overflow-y: auto; padding: 0 2px 8px; scrollbar-width: thin; }
+.hist-list { margin: 0; }
+.hist-list-body { display: grid; gap: 11px; padding: 0 2px; }
+
+/* 篩選 */
+.hist-search { position: relative; display: flex; align-items: center; }
+.hist-search svg { position: absolute; left: 10px; color: var(--muted); pointer-events: none; }
+.hist-search .input { padding: 7px 10px 7px 30px; }
+.hist-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hist-field { display: grid; gap: 4px; min-width: 0; }
+.hist-field-label { color: var(--text-2); font-size: 12px; font-weight: 700; }
+.hist-field .input, .hist-field .select { padding: 6px 8px; font-size: 13px; }
+.hist-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.hist-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--text-2); font-size: 13px; font-weight: 600; }
+.hist-chip:hover:not(:disabled) { background: var(--surface-3); color: var(--text); }
+.hist-chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.hist-chip:disabled { opacity: .5; cursor: default; }
+.hist-chip-n { font-size: 11.5px; font-weight: 700; opacity: .85; font-variant-numeric: tabular-nums; }
+/* 操作分類的小圓點：顏色跟時間軸卡片左邊的色帶一致 */
+.hist-chip.kind::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--stripe); flex: none; }
+.hist-chip.kind.on::before { background: var(--accent-ink); }
+
+/* 統計（可收合的列表） */
+.hist-stats > summary { list-style: none; cursor: pointer; }
+.hist-stats > summary::-webkit-details-marker { display: none; }
+.hist-stats > summary::after { content: ""; width: 7px; height: 7px; margin: 0 8px 2px 4px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg); transition: transform .12s; }
+.hist-stats[open] > summary::after { transform: rotate(45deg); }
+.stats-grid { display: grid; gap: 14px; }
+.stats-col h3 { margin: 0 0 5px 2px; color: var(--text-2); font-size: 12px; font-weight: 800; }
+.stats-col ul { display: grid; gap: 3px; margin: 0 0 4px; padding: 0; list-style: none; }
+.stat-empty { margin: 0 2px; color: var(--muted); font-size: 13px; }
+.stat-row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 5px 8px; border: 0; border-radius: 6px; background: transparent; text-align: left; overflow: hidden; }
+.stat-row:hover { background: var(--surface-2); }
+.stat-bar { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--accent) 16%, transparent); border-radius: 6px; pointer-events: none; }
+.stat-row.on .stat-bar { background: color-mix(in srgb, var(--accent) 34%, transparent); }
+.stat-row.on .stat-name { font-weight: 800; }
+.stat-name { position: relative; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.stat-n { position: relative; font-size: 12.5px; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+/* 時間軸：每一天是一個列表，每筆紀錄是一張便條卡片 */
+.hist-main { min-width: 0; }
+.timeline { transition: opacity .12s; }
+.timeline.busy { opacity: .55; }
+.day { margin-bottom: 24px; }
+.day-head { position: sticky; top: var(--topbar-h); z-index: 5; }
+.day-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0 2px 4px; list-style: none; }
+
+.ev { --stripe: var(--label-gray); position: relative; display: grid; gap: 6px; padding: 11px 13px 10px 17px; background: var(--card); border: 1px solid var(--card-line); border-radius: 8px; box-shadow: 0 1px 0 rgba(0, 0, 0, .18), 0 6px 14px -8px rgba(0, 0, 0, .55); }
+.ev::before { content: ""; position: absolute; inset: -1px auto -1px -1px; width: 5px; border-radius: 8px 0 0 8px; background: var(--stripe); pointer-events: none; }
+.ev:hover { background: var(--card-hover); border-color: var(--line-strong); }
+.ev.g-card { --stripe: var(--label-blue); } .ev.g-checklist { --stripe: var(--label-green); } .ev.g-label { --stripe: var(--label-purple); }
+.ev.g-attachment { --stripe: var(--label-teal); } .ev.g-comment { --stripe: var(--label-orange); } .ev.g-structure { --stripe: var(--label-pink); }
+.hist-chip.kind.g-card { --stripe: var(--label-blue); } .hist-chip.kind.g-checklist { --stripe: var(--label-green); } .hist-chip.kind.g-label { --stripe: var(--label-purple); }
+.hist-chip.kind.g-attachment { --stripe: var(--label-teal); } .hist-chip.kind.g-comment { --stripe: var(--label-orange); } .hist-chip.kind.g-structure { --stripe: var(--label-pink); }
+
+.ev-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ev .avatar { width: 24px; height: 24px; font-size: 10.5px; border-color: transparent; }
+.ev-actor { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 800; }
+.ev.system .ev-actor { color: var(--text-2); }
+.ev-flag { padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 4px; color: var(--text-2); font-size: 11.5px; font-weight: 600; line-height: 1.6; white-space: nowrap; }
+.ev-time { margin-left: auto; color: var(--text-2); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.ev-summary { font-size: 14.5px; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
+
+.ev-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+/* 操作類型：跟看板小卡片的標籤一樣是細框小標籤，框線顏色就是左邊色帶的顏色 */
+.ev-kind { padding: 0 8px; border: 1px solid var(--stripe); border-radius: 4px; color: var(--text-2); font-size: 12px; font-weight: 600; line-height: 1.6; white-space: nowrap; }
+.ev-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
+.ev-crumb { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); font-size: 12.5px; }
+.ev-crumb.is-card { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; }
+.ev-crumb.is-card em { margin-left: 4px; padding: 0 6px; border-radius: 4px; background: var(--due-late); color: var(--due-late-ink); font-style: normal; font-size: 11.5px; }
+.ev-crumb.is-gone { text-decoration: line-through; text-decoration-color: var(--muted); }
+.ev-crumb.is-gone em { display: inline-block; text-decoration: none; }
+a.ev-crumb { color: var(--link); text-decoration: none; }
+a.ev-crumb:hover { text-decoration: underline; }
+.ev-sep { color: var(--muted); font-size: 12px; }
+
+.ev-changes > summary { display: inline-block; padding: 1px 2px; color: var(--link); font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.ev-change { margin-top: 7px; }
+.ev-field { margin-bottom: 4px; color: var(--text-2); font-size: 12px; font-weight: 800; }
+.ev-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+.ev-side { min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); }
+.ev-side.before { border-left: 3px solid var(--danger); }
+.ev-side.after { border-left: 3px solid var(--ok); }
+.ev-side-label { display: block; margin-bottom: 3px; color: var(--text-2); font-size: 11.5px; font-weight: 800; }
+.ev-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; line-height: 1.6; }
+.ev-text.empty { color: var(--muted); }
+.ev-more { margin-top: 4px; padding: 0; border: 0; background: none; color: var(--link); font-size: 12.5px; font-weight: 700; }
+.ev-more:hover { text-decoration: underline; }
+
+/* 載入更多：跟看板的「新增卡片」一樣的虛線按鈕 */
+.hist-foot { display: grid; padding: 0 2px; }
+.hist-foot .btn { justify-content: center; min-height: 38px; border-style: dashed; background: transparent; color: var(--text-2); }
+.hist-foot .btn:hover:not(:disabled) { background: var(--surface-3); color: var(--text); }
+.hist-end { padding: 4px 0; color: var(--muted); font-size: 12.5px; text-align: center; }
+
+@media (max-width: 1000px) {
+  .hist-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .hist-side { position: static; max-height: none; overflow: visible; padding: 0; }
+  .day-head { top: var(--topbar-h); }
+}
+@media (max-width: 640px) {
+  .history { padding: 14px 12px 60px; }
+  .ev { padding: 10px 11px 9px 15px; }
+  .topbar .who-name, .topbar .hide-narrow { display: none; }
+}

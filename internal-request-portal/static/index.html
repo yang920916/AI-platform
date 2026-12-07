@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="示範科技內部需求提報與管理系統">
+  <title>需求提報系統｜示範科技</title>
+  <link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="company" href="#" aria-label="回到需求提報首頁"><img src="/company-logo.png" alt="示範科技"><span></span><strong>需求提報系統</strong></a>
+    <nav><a class="nav-link" href="/portal">返回工具間</a><button class="notification-button" id="notificationButton" type="button" aria-label="開啟通知中心"><span aria-hidden="true">🔔</span><b id="notificationCount">0</b></button><span class="role-button" id="roleButton">載入中…</span><a class="nav-link" href="/logout">登出</a></nav>
+  </header>
+  <nav class="system-bar" aria-label="切換系統">
+    <div class="system-tabs" role="tablist"><button class="system-tab active" type="button" role="tab" aria-selected="true" data-system="request">需求提報</button><button class="system-tab" type="button" role="tab" aria-selected="false" data-system="ai">付費 AI 工具申請</button></div>
+    <div class="system-actions" id="requestActions"><button class="bar-link" id="homeButton" type="button">提出需求</button><button class="bar-link" id="requestsButton" type="button">我的需求</button></div>
+    <div class="system-actions" id="aiActions" hidden><button class="bar-link" id="aiNewButton" type="button">提出申請</button><button class="bar-link" id="aiListButton" type="button">我的申請</button></div>
+  </nav>
+  <main class="intake-shell" id="homeView">
+    <section class="intro-panel">
+      <p class="kicker">INTERNAL REQUEST PORTAL</p>
+      <h1>需求提報系統</h1>
+      <div class="process-note"><span>送出需求</span><i>→</i><span>管理部確認</span><i>→</i><span>評估與排程</span></div>
+    </section>
+    <section class="choice-panel" aria-labelledby="choiceTitle">
+      <div class="choice-heading"><span>01</span><div><h2 id="choiceTitle">選擇提報方式</h2><p>我們會依你的選擇提供合適的填寫流程</p></div></div>
+      <button class="path-card prototype" type="button" data-path="prototype">
+        <span class="path-icon">⌁</span><span class="path-copy"><small>已有可參考資料</small><strong>我有專案草稿</strong><em>Prototype、程式、Repo、Figma、Excel VBA 或其他雛型</em></span><span class="arrow">→</span>
+      </button>
+      <button class="path-card idea" type="button" data-path="idea">
+        <span class="path-icon">◇</span><span class="path-copy"><small>從問題開始釐清</small><strong>我沒有專案草稿</strong><em>只有想法、工作痛點，或希望改善的流程</em></span><span class="arrow">→</span>
+      </button>
+      <p class="help-text">不確定怎麼選？如果手上沒有可操作的成果或文件，請選擇「我沒有專案草稿」。</p>
+    </section>
+  </main>
+  <main id="formView" class="form-view" hidden></main>
+  <main id="dashboardView" class="dashboard-view" hidden></main>
+  <main id="aiView" class="dashboard-view" hidden></main>
+  <aside id="notificationPanel" class="notification-panel" hidden></aside>
+  <dialog id="detailDialog"><div id="detailContent"></div></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <footer>示範科技股份有限公司 · 內部系統</footer>
+  <script src="/app.js" defer></script>
+  <script src="/ai.js" defer></script>
+</body></html>

@@ -1,0 +1,11 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+
+# Local env & editor state
+.env*
+!.env.example
+!.env.production

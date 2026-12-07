@@ -1,0 +1,76 @@
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg-grad); color: var(--text); font-family: var(--font); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--link); }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+svg.icon { width: 1em; height: 1em; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.125em; }
+
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--radius-sm); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font-weight: 600; font-size: 13px; white-space: nowrap; transition: background .12s, border-color .12s; }
+.btn:hover:not(:disabled) { background: var(--surface-3); border-color: var(--muted); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn.danger { color: var(--danger); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+.btn.ghost:hover:not(:disabled) { background: var(--surface-3); color: var(--text); border-color: transparent; }
+.btn.sm { padding: 3px 9px; font-size: 12px; }
+.icon-btn { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted); font-size: 16px; }
+.icon-btn:hover { background: var(--surface-3); color: var(--text); }
+
+.input, .textarea, .select { width: 100%; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--input); color: var(--text); }
+.textarea { resize: vertical; min-height: 64px; line-height: 1.55; }
+.input:focus, .textarea:focus, .select:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus) 30%, transparent); }
+
+.chip { display: inline-flex; align-items: center; max-width: 100%; padding: 2px 9px; border-radius: 5px; color: #fff; font-size: 12px; font-weight: 700; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip.red { background: var(--label-red); } .chip.orange { background: var(--label-orange); } .chip.yellow { background: var(--label-yellow); color: #2a2100; }
+.chip.green { background: var(--label-green); } .chip.teal { background: var(--label-teal); } .chip.blue { background: var(--label-blue); }
+.chip.purple { background: var(--label-purple); } .chip.pink { background: var(--label-pink); } .chip.gray { background: var(--label-gray); }
+
+.avatar { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 800; flex: none; border: 2px solid var(--card); }
+.avatar.lg { width: 34px; height: 34px; font-size: 14px; border-color: transparent; }
+.avatar.system { background: var(--surface-3) !important; color: var(--muted); }
+
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 5px; color: var(--muted); font-size: 12px; font-weight: 600; background: transparent; }
+.badge.due { background: var(--surface-3); color: var(--text-2); }
+.badge.due.soon { background: var(--due-soon); color: var(--due-soon-ink); }
+.badge.due.late { background: var(--due-late); color: var(--due-late-ink); }
+/* 卡片的其他日期（V6）：每種一個顏色；逾期只有截止類（到期日、還沒達成的階段截止）；開會、訪談過了變淡、不標紅 */
+.badge.date { background: var(--surface-3); color: var(--text-2); }
+.badge.date.kind-milestone { background: color-mix(in srgb, var(--label-yellow) 38%, var(--surface)); color: var(--text); }
+.badge.date.kind-meeting { background: color-mix(in srgb, var(--label-blue) 34%, var(--surface)); color: var(--text); }
+.badge.date.kind-interview { background: color-mix(in srgb, var(--label-teal) 34%, var(--surface)); color: var(--text); }
+.badge.date.kind-other { background: color-mix(in srgb, var(--label-gray) 40%, var(--surface)); color: var(--text); }
+.badge.date.soon { background: var(--due-soon); color: var(--due-soon-ink); }
+.badge.date.late { background: var(--due-late); color: var(--due-late-ink); }
+.badge.date.past, .badge.date.achieved { opacity: .6; }
+.badge.date.more { background: transparent; color: var(--muted); font-weight: 700; }
+.badge.checklist.complete { background: var(--ok); color: var(--ok-ink); }
+.badge.source { background: var(--source); color: var(--source-ink); }
+.badge.source.warn { background: var(--due-soon); color: var(--due-soon-ink); }
+
+.toast-root { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); display: grid; gap: 8px; z-index: 3000; pointer-events: none; }
+.toast { padding: 10px 16px; border-radius: var(--radius-sm); background: var(--surface-3); border: 1px solid var(--line-strong); box-shadow: var(--shadow); color: var(--text); font-weight: 600; max-width: min(90vw, 520px); }
+.toast.error { border-color: var(--danger); }
+.muted { color: var(--muted); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* 頁面內的確認視窗（confirmDialog，dialog.js）與危險按鈕：每一頁都會用到，所以放在每一頁都載入的 base.css（原本在 report.css，看板頁沒載入，視窗就沒有樣式） */
+/* z-index 1800：要蓋過卡片視窗（1000）與右鍵選單（1500），但在彈出選單（2000）與提示（3000）底下 */
+.rp-dialog-overlay { position: fixed; inset: 0; z-index: 1800; display: grid; place-items: center; padding: 16px; background: var(--overlay); }
+.rp-dialog { width: min(470px, 100%); max-height: 90vh; overflow: auto; padding: 20px 22px 18px; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow); }
+.rp-dialog h2 { margin: 0 0 12px; font-size: 17px; line-height: 1.4; }
+.rp-dialog p { margin: 0 0 8px; color: var(--text-2); font-size: 13.5px; line-height: 1.7; overflow-wrap: anywhere; }
+.rp-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin: 18px 0 0; }
+.btn.danger-solid { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn.danger-solid:hover:not(:disabled) { filter: brightness(1.1); }
+/* 「建立規劃中的系統」小視窗（planned-dialog.js）的欄位 */
+.pl-field { display: grid; gap: 4px; margin: 12px 0 0; color: var(--text); font-size: 13px; font-weight: 700; }
+.pl-field small { color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.5; }
+.pl-note { padding: 6px 10px; border-left: 3px solid var(--info, var(--accent)); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--surface-2); }
+.pl-error { margin: 10px 0 0; color: var(--danger); font-size: 13px; line-height: 1.6; }
+
+/* 系統設定「減少動態效果」的人：不要過場與動畫 */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }

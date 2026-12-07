@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAG 知識檢索子系統</title>
+<link rel="icon" type="image/png" href="data:,">
+<style>
+:root{--bg:#12163f;--panel:#1a1f52;--panel-soft:rgba(42,53,130,.4);--panel-strong:rgba(18,22,63,.72);--accent:#eb670e;--accent-dark:#b8500b;--text:#fff;--muted:#9fa4d1;--muted-deep:#7078a8;--line:rgba(255,255,255,.1);--success:#5be08a;--warning:#f0c419;--danger:#ff8080;--info:#8ab4ff)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,-apple-system,"PingFang TC",sans-serif;margin:0;min-height:100vh;color:var(--text);background:var(--bg);background-image:radial-gradient(circle at 8% 5%,rgba(235,103,14,.17) 0%,transparent 34%),radial-gradient(circle at 90% 90%,rgba(255,255,255,.055) 0%,transparent 38%);background-attachment:fixed}
+button,input,select,textarea{font:inherit}
+button,a{transition:transform .18s ease,background-color .18s ease,border-color .18s ease,filter .18s ease,opacity .18s ease}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(235,103,14,.25);outline-offset:2px}
+.app-shell{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;padding:28px 20px 22px;border-right:1px solid rgba(255,255,255,.08);background:rgba(12,15,49,.63);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);display:flex;flex-direction:column;z-index:20}
+.brand{display:flex;align-items:center;gap:12px;padding:0 8px 30px;text-decoration:none;color:var(--text)}
+.brand-mark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-weight:900;font-size:18px;background:linear-gradient(145deg,var(--accent),var(--accent-dark));box-shadow:0 10px 28px rgba(235,103,14,.3),inset 0 1px 0 rgba(255,255,255,.25)}
+.brand-copy{min-width:0}.brand-title{display:block;font-size:14px;font-weight:850;letter-spacing:.02em}.brand-subtitle{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.nav-label{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted-deep);font-weight:800;padding:0 12px;margin:4px 0 10px}
+.side-nav{display:grid;gap:8px}
+.nav-item{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid transparent;border-radius:13px;color:var(--muted);text-decoration:none;font-size:13px;font-weight:700}
+.nav-item svg{width:18px;height:18px;flex:0 0 auto}
+.nav-item:hover{background:rgba(255,255,255,.05);color:#fff}
+.nav-item.active{color:#fff;background:linear-gradient(100deg,rgba(235,103,14,.22),rgba(235,103,14,.08));border-color:rgba(235,103,14,.32);box-shadow:inset 3px 0 0 var(--accent)}
+.sidebar-footer{margin-top:auto;padding:18px 2px 2px}.portal-bottom{color:var(--accent);margin-bottom:15px;background:rgba(235,103,14,.055);border-color:rgba(235,103,14,.13)}.portal-bottom:hover{border-color:rgba(235,103,14,.3)}
+.system-status{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:11px;line-height:1.5;padding:18px 10px 0;border-top:1px solid var(--line)}.status-dot{width:8px;height:8px;border-radius:99px;background:var(--warning);box-shadow:0 0 0 5px rgba(240,196,25,.1)}.status-dot.ready{background:var(--success);box-shadow:0 0 0 5px rgba(91,224,138,.1)}.status-dot.error{background:var(--danger);box-shadow:0 0 0 5px rgba(255,128,128,.1)}
+.workspace{min-width:0;padding:0 32px 64px}
+.topbar{height:86px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:32px}
+.topbar-title{display:flex;align-items:center;gap:12px}.mobile-menu{display:none;background:none;border:0;color:#fff;padding:5px;cursor:pointer}.mobile-menu svg{width:22px;height:22px}
+.topbar h1{font-size:16px;margin:0;font-weight:800}.topbar-kicker{font-size:11px;color:var(--muted);margin-top:4px}
+.topbar-links{display:flex;align-items:center;gap:10px}
+.topbar a.logout{display:inline-flex;align-items:center;gap:7px;color:var(--muted);text-decoration:none;font-size:12px;font-weight:750;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:rgba(255,255,255,.025)}
+.topbar a.logout:hover{color:#fff;background:rgba(255,255,255,.07);transform:translateY(-1px)}
+.page-intro{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin:0 0 24px}.eyebrow{display:flex;align-items:center;gap:8px;color:var(--accent);font-size:11px;font-weight:850;letter-spacing:.14em;text-transform:uppercase;margin-bottom:9px}.eyebrow::before{content:"";width:20px;height:2px;background:var(--accent);border-radius:99px}.page-intro h2{font-size:28px;letter-spacing:-.025em;margin:0 0 8px}.hint{color:var(--muted);font-size:13px;line-height:1.7;margin:0;max-width:760px}
+.summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:22px}
+.summary-card{position:relative;overflow:hidden;min-height:118px;padding:19px 20px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,rgba(42,53,130,.48),rgba(24,30,81,.42));box-shadow:0 14px 35px rgba(0,0,0,.14)}
+.summary-card::after{content:"";position:absolute;width:70px;height:70px;border:14px solid rgba(255,255,255,.025);border-radius:50%;right:-25px;bottom:-32px}.summary-card.accent::after{border-color:rgba(235,103,14,.08)}
+.summary-top{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:11px;font-weight:700}.summary-icon{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.055);color:var(--muted)}.summary-icon svg{width:16px;height:16px}.summary-card.accent .summary-icon{background:rgba(235,103,14,.14);color:var(--accent)}
+.summary-value{font-size:27px;line-height:1;font-weight:850;margin-top:13px;letter-spacing:-.03em}.summary-note{font-size:10px;color:var(--muted-deep);margin-top:7px}.summary-note.warn{color:var(--warning)}
+.card{background:linear-gradient(145deg,rgba(42,53,130,.43),rgba(24,30,81,.38));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.115);border-radius:20px;margin-bottom:22px;box-shadow:0 22px 50px rgba(0,0,0,.2);overflow:hidden}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:21px 22px;border-bottom:1px solid var(--line)}
+.card-heading{display:flex;align-items:center;gap:12px}.card-heading-icon{width:35px;height:35px;display:grid;place-items:center;border-radius:11px;color:var(--accent);background:rgba(235,103,14,.12)}.card-heading-icon svg{width:18px;height:18px}.card-head h2{font-size:15px;margin:0;font-weight:800}.card-subtitle{font-size:11px;color:var(--muted);margin-top:4px}
+.card-tools{display:flex;align-items:center;gap:10px}.search{position:relative;min-width:230px}.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--muted-deep);pointer-events:none}.search input{width:100%;padding:9px 11px 9px 34px;border-radius:10px;border:1px solid var(--line);background:rgba(10,13,44,.38);color:#fff;font-size:12px}.search input::placeholder{color:var(--muted-deep)}
+.table-wrap{overflow:auto;padding:4px 10px 10px}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:790px}
+th,td{padding:15px 12px;font-size:12px;text-align:left;vertical-align:middle;border-bottom:1px solid rgba(255,255,255,.07)}
+th{color:var(--muted);font-weight:750;font-size:10px;text-transform:uppercase;letter-spacing:.075em;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}tr.clickable{cursor:pointer}tr.clickable td{transition:background-color .18s ease}tr.clickable:hover td,tr.clickable:focus-visible td{background:rgba(255,255,255,.045)}tr.clickable:hover td:first-child,tr.clickable:focus-visible td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.collection-name{font-weight:750;color:#fff}.collection-source{color:var(--muted)}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:8px;font-size:10px;font-weight:750;white-space:nowrap;border:1px solid transparent}
+.badge.ready{background:rgba(60,200,120,.13);color:var(--success);border-color:rgba(91,224,138,.12)}.badge.indexing{background:rgba(235,180,14,.14);color:var(--warning);border-color:rgba(240,196,25,.12)}.badge.superseded{background:rgba(255,255,255,.07);color:var(--muted)}.badge.failed,.badge.missing,.badge.stale{background:rgba(220,60,60,.15);color:var(--danger);border-color:rgba(255,128,128,.12)}.badge.proxied{background:rgba(235,103,14,.14);color:#ff9d4d;border-color:rgba(235,103,14,.13)}.badge.native{background:rgba(120,170,255,.14);color:var(--info);border-color:rgba(138,180,255,.12)}
+.status-note{margin-top:5px;max-width:230px;font-size:10px;line-height:1.45;color:var(--muted);white-space:normal}
+.empty{color:var(--muted-deep);font-style:normal}.empty-row td{position:sticky;left:0;text-align:center;padding:44px 16px}.empty-state-icon{width:40px;height:40px;margin:0 auto 12px;border-radius:13px;display:grid;place-items:center;background:rgba(255,255,255,.04);color:var(--muted-deep)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 15px;border:1px solid transparent;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#fff;font-size:12px;font-weight:750;cursor:pointer;text-decoration:none;box-shadow:0 9px 20px rgba(235,103,14,.22)}.btn svg{width:15px;height:15px}.btn:hover{filter:brightness(1.09);transform:translateY(-1px)}.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}.btn.secondary{background:rgba(255,255,255,.045);color:var(--accent);border-color:rgba(235,103,14,.3);box-shadow:none}.btn.small{padding:6px 10px;font-size:11px}.btn.danger{background:rgba(220,60,60,.12);color:var(--danger);border-color:rgba(220,60,60,.25);box-shadow:none}
+.row-actions{display:flex;gap:6px;white-space:nowrap}.back-link{display:inline-flex;align-items:center;gap:6px;color:var(--accent);text-decoration:none;font-size:12px;font-weight:750}.back-link:hover{color:#fff}.document-header{padding:22px 22px 0}.document-title-row{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:17px}.document-title-row h2{margin:0;font-size:20px}.doc-hint{color:var(--muted);font-size:12px;line-height:1.65;margin:8px 0 18px;max-width:880px}.document-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 22px 16px;border-bottom:1px solid var(--line)}#overview,#collections-card{scroll-margin-top:18px}
+.permissions-modal{width:min(760px,100%);padding:0}.permissions-header{display:flex;align-items:flex-start;gap:15px;padding:25px 26px 21px;border-bottom:1px solid var(--line);background:linear-gradient(120deg,rgba(235,103,14,.075),transparent 55%)}.permissions-header .modal-icon{flex:0 0 auto;margin:0}.permissions-header-copy{min-width:0}.permissions-kicker{color:var(--accent);font-size:9px;font-weight:850;letter-spacing:.15em;text-transform:uppercase;margin:1px 0 6px}.permissions-header h3{margin:0 0 5px}.permissions-header .modal-description{margin:0;overflow-wrap:anywhere}.permissions-body{display:grid;gap:14px;padding:20px 22px}.permission-section{padding:18px;border:1px solid var(--line);border-radius:15px;background:rgba(8,11,40,.2)}.permission-section-head{display:flex;align-items:flex-start;gap:11px;margin-bottom:15px}.permission-step{flex:0 0 auto;width:27px;height:27px;display:grid;place-items:center;border-radius:8px;background:rgba(235,103,14,.13);color:var(--accent);font-size:9px;font-weight:850}.permission-section-head h4{font-size:13px;margin:1px 0 4px}.permission-section-head p{color:var(--muted);font-size:10px;line-height:1.55;margin:0}.scope-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}.scope-option{display:flex!important;align-items:center;gap:11px;margin:0!important;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.025);color:var(--text)!important;cursor:pointer}.permissions-modal .scope-option input[type="radio"],.permissions-modal .department-option input[type="checkbox"]{appearance:auto;width:16px;min-width:16px;height:16px;margin:0;padding:0;accent-color:var(--accent);box-shadow:none}.scope-option-copy{display:flex;flex-direction:column;gap:3px;min-width:0}.scope-option strong{font-size:11px}.scope-option small{color:var(--muted);font-size:9px;line-height:1.45}.scope-option:has(input:checked){border-color:rgba(235,103,14,.55);background:rgba(235,103,14,.09);box-shadow:inset 0 0 0 1px rgba(235,103,14,.1)}.permission-subfield{margin:13px 0 0}.permission-subfield>label{font-size:10px}.department-checklist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:176px;overflow:auto;border:1px solid var(--line);border-radius:11px;padding:9px;background:rgba(8,11,40,.24)}.department-option{display:flex!important;align-items:center;gap:8px;margin:0!important;padding:8px 9px;border-radius:8px;color:var(--text)!important;font-size:10px!important;font-weight:500!important;cursor:pointer}.department-option:hover{background:rgba(255,255,255,.045)}.permission-section-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:13px}.permission-section-actions .status-line{margin:0;flex:1}.permission-section-actions .btn{flex:0 0 auto}.grants-list{display:grid;gap:7px;margin-bottom:10px}.grant-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px;border:1px solid rgba(255,255,255,.07);border-radius:9px;background:rgba(255,255,255,.025)}.grant-user{display:flex;align-items:center;gap:8px;min-width:0;font-size:11px;font-weight:650}.grant-user-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.grant-empty{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:11px 12px;border:1px dashed rgba(255,255,255,.1);border-radius:10px;color:var(--muted-deep);font-size:10px}.grant-empty::before{content:"—";color:var(--accent)}.grant-composer{display:grid;grid-template-columns:minmax(0,1fr) 112px auto;gap:8px;align-items:center}.grant-composer.edit{grid-template-columns:minmax(0,1fr) auto}.permissions-modal .grant-composer select{min-width:0;width:100%;height:38px;margin:0;padding:0 34px 0 11px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background-color:rgba(8,11,40,.35);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 7.5l4.5 4.5 4.5-4.5' stroke='%239fa4d1' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:18px;color:#fff;font-size:11px;appearance:none}.permissions-modal .grant-composer select:hover{border-color:rgba(255,255,255,.24)}.permissions-modal .grant-composer select:focus{border-color:rgba(235,103,14,.6)}.permissions-modal .grant-composer select option{background:#171c4b;color:#fff}.permissions-modal .grant-composer .btn{height:38px;min-width:64px}.user-picker{position:relative;min-width:0}.user-picker-control{position:relative}.user-picker-search-icon{position:absolute;left:11px;top:50%;width:15px;height:15px;transform:translateY(-50%);color:var(--muted-deep);pointer-events:none}.permissions-modal .user-picker-input{width:100%;height:38px;margin:0;padding:0 38px 0 34px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(8,11,40,.35);color:#fff;font-size:11px}.permissions-modal .user-picker-input::placeholder{color:var(--muted-deep)}.permissions-modal .user-picker-input:hover{border-color:rgba(255,255,255,.24)}.permissions-modal .user-picker-input:focus,.user-picker.open .user-picker-input{border-color:rgba(235,103,14,.6);background:rgba(8,11,40,.5)}.user-picker-toggle{position:absolute;right:3px;top:3px;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer}.user-picker-toggle:hover{background:rgba(255,255,255,.06);color:#fff}.user-picker-toggle svg{width:17px;height:17px;transition:transform .16s ease}.user-picker.open .user-picker-toggle svg{transform:rotate(180deg)}.user-picker-menu{position:absolute;z-index:70;left:0;right:0;top:calc(100% + 6px);max-height:230px;overflow:auto;padding:6px;border:1px solid rgba(255,255,255,.16);border-radius:11px;background:#171c4b;box-shadow:0 18px 40px rgba(0,0,0,.42)}.user-picker.drop-up .user-picker-menu{top:auto;bottom:calc(100% + 6px)}.user-picker-option{display:block;width:100%;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:#fff;text-align:left;cursor:pointer}.user-picker-option:hover,.user-picker-option.active{background:rgba(235,103,14,.13)}.user-picker-primary{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:700}.user-picker-empty{padding:12px;color:var(--muted-deep);font-size:10px;text-align:center}.permissions-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 22px;border-top:1px solid var(--line);background:rgba(8,11,40,.16)}.permissions-footer .status-line{margin:0;flex:1}.permissions-footer .btn{flex:0 0 auto}
+.overlay{position:fixed;inset:0;background:rgba(8,10,30,.75);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px;animation:fadeIn .18s ease}.modal{position:relative;background:linear-gradient(150deg,#202662,#171c4b);border:1px solid rgba(255,255,255,.15);border-radius:20px;padding:25px 26px;width:min(500px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 28px 80px rgba(0,0,0,.55);animation:modalIn .2s ease}.modal-icon{width:40px;height:40px;border-radius:12px;background:rgba(235,103,14,.14);color:var(--accent);display:grid;place-items:center;margin-bottom:14px}.modal-icon svg{width:20px;height:20px}.modal h3{margin:0 0 6px;font-size:18px;font-weight:820}.modal-description{color:var(--muted);font-size:12px;line-height:1.6;margin:0 0 20px}.field{margin-bottom:15px}.field label{display:block;font-size:11px;color:var(--muted);margin-bottom:7px;font-weight:750}.field input,.field select,.field textarea{width:100%;padding:11px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(8,11,40,.35);color:#fff;font-size:12px}.field input:hover,.field select:hover,.field textarea:hover{border-color:rgba(255,255,255,.24)}.field input:focus,.field select:focus,.field textarea:focus{border-color:rgba(235,103,14,.6);background:rgba(8,11,40,.5)}.field textarea{min-height:88px;resize:vertical}.field select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 7.5l4.5 4.5 4.5-4.5' stroke='%239fa4d1' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:18px}.field-hint{color:var(--muted-deep);font-size:11px;line-height:1.55;margin:6px 0 0}.modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:21px;padding-top:18px;border-top:1px solid var(--line)}.status-line{font-size:11px;color:var(--muted);margin-top:12px;min-height:16px}.status-line.error{color:var(--danger)}.status-line.ok{color:var(--success)}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}@keyframes modalIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+@media(max-width:1100px){.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card-head{align-items:flex-start}.card-tools{flex-wrap:wrap;justify-content:flex-end}.search{min-width:190px}}
+@media(max-width:780px){.app-shell{display:block}.sidebar{position:fixed;left:0;top:0;width:252px;transform:translateX(-105%);transition:transform .22s ease;box-shadow:20px 0 60px rgba(0,0,0,.4)}body.menu-open .sidebar{transform:none}.workspace{padding:0 16px 42px}.topbar{height:70px;margin-bottom:23px}.mobile-menu{display:block}.topbar-kicker,.topbar a.logout{display:none}.page-intro{align-items:flex-start}.page-intro h2{font-size:23px}.card-head{display:block;padding:18px}.card-tools{justify-content:stretch;margin-top:14px}.search{flex:1;min-width:0}.table-wrap{padding-inline:6px}.empty-row td{text-align:left}.empty-state-icon{margin-left:0}.document-tools{align-items:stretch;flex-direction:column}.document-tools .search{width:100%}.permissions-header{padding:20px}.permissions-body{padding:14px}.permission-section{padding:14px}.scope-options{grid-template-columns:1fr}.department-checklist{grid-template-columns:1fr}.grant-composer,.grant-composer.edit{grid-template-columns:1fr}.permissions-modal .grant-composer .btn{width:100%}.permission-section-actions{align-items:stretch;flex-direction:column}.permission-section-actions .btn{width:100%}.permissions-footer{padding:14px}}
+@media(max-width:520px){.summary-grid{grid-template-columns:1fr 1fr;gap:10px}.summary-card{padding:15px;min-height:105px}.summary-value{font-size:23px}.page-intro{display:block}.card-tools{display:grid;grid-template-columns:1fr}.btn{white-space:nowrap}.modal{padding:22px 18px}.document-title-row{align-items:flex-start;flex-direction:column}.document-title-row .btn{width:100%}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+.folder-panel{margin:0 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:rgba(8,11,40,.22)}
+.folder-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.folder-panel-head h3{margin:0;font-size:13px}
+.folder-panel-tools{display:flex;gap:8px;flex-wrap:wrap}
+.folder-tree{display:flex;flex-direction:column;gap:2px;max-height:260px;overflow:auto}
+.folder-node{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--text);font-size:12px;text-align:left;cursor:pointer}
+.folder-node:hover{background:rgba(255,255,255,.05)}
+.folder-node.active{background:rgba(235,103,14,.13);border-color:rgba(235,103,14,.4)}
+.folder-node .folder-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.folder-node .folder-meta{color:var(--muted);font-size:10px;white-space:nowrap}
+.folder-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.folder-actions .folder-selected{flex:1 1 100%;color:var(--muted);font-size:11px}
+.folder-path-cell{color:var(--muted);font-size:11px}
+#import-rows td{white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+.client-switch{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:650;cursor:pointer;flex:0 0 auto}
+.client-switch input{width:16px;height:16px;cursor:pointer}
+.client-switch input:disabled{cursor:wait}
+.form-upload{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.form-upload .field-hint{margin:0;flex:1 1 220px}
+.document-title-row h2{min-width:0;overflow-wrap:anywhere}
+.document-header-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;flex-shrink:0}
+@media(max-width:520px){.document-header-actions .btn{width:auto}}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="/admin" aria-label="RAG 管理中心首頁">
+      <span class="brand-mark">R</span>
+      <span class="brand-copy"><span class="brand-title">RAG Console</span><span class="brand-subtitle">知識檢索管理中心</span></span>
+    </a>
+    <div class="nav-label">Workspace</div>
+    <nav class="side-nav" aria-label="主要導覽">
+      <a class="nav-item active" href="#overview" data-section="overview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+        知識庫總覽
+      </a>
+      <a class="nav-item" href="#collections-card" data-section="collections">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
+        Collections
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <a class="nav-item portal-bottom" href="/portal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10M9 20v-6h6v6"/></svg>
+        返回 AI 工具間
+      </a>
+      <div class="system-status"><span class="status-dot" id="service-status-dot"></span><span><span id="service-status-text">正在連線 RAG 服務</span><br>知識檢索管理介面</span></div>
+    </div>
+  </aside>
+
+  <main class="workspace">
+    <header class="topbar">
+      <div class="topbar-title">
+        <button class="mobile-menu" id="mobile-menu" type="button" aria-label="開啟選單" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div><h1>RAG 知識檢索子系統</h1><div class="topbar-kicker">Knowledge Management Dashboard</div></div>
+      </div>
+      <div class="topbar-links">
+        <a class="logout" href="/logout">登出</a>
+      </div>
+    </header>
+
+    <section class="page-intro" id="overview">
+      <div><div class="eyebrow">Overview</div><h2>知識庫總覽</h2><p class="hint" id="global-hint">載入中…</p></div>
+    </section>
+
+    <section class="summary-grid" aria-label="知識庫摘要">
+      <article class="summary-card accent"><div class="summary-top"><span>知識庫總數</span><span class="summary-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span></div><div class="summary-value" id="stat-collections">—</div><div class="summary-note">已連接的 Collections</div></article>
+      <article class="summary-card"><div class="summary-top"><span>知識文件</span><span class="summary-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></span></div><div class="summary-value" id="stat-documents">—</div><div class="summary-note">目前索引文件總數</div></article>
+      <article class="summary-card"><div class="summary-top"><span>已完成索引</span><span class="summary-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 4 4L19 6"/></svg></span></div><div class="summary-value" id="stat-ready">—</div><div class="summary-note" id="stat-ready-note">可立即提供檢索</div></article>
+      <article class="summary-card"><div class="summary-top"><span>處理中</span><span class="summary-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5l3 2"/></svg></span></div><div class="summary-value" id="stat-indexing">—</div><div class="summary-note">正在同步或建立索引</div></article>
+    </section>
+
+    <section class="card" id="collections-card">
+      <div class="card-head">
+        <div class="card-heading"><span class="card-heading-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span><div><h2>Collections</h2><div class="card-subtitle">管理所有知識來源與索引狀態</div></div></div>
+        <div class="card-tools">
+          <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="collection-search" type="search" placeholder="搜尋知識庫…" aria-label="搜尋知識庫"></label>
+          <button class="btn" id="new-collection-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>新增知識庫</button>
+        </div>
+      </div>
+      <div class="folder-panel" id="folder-panel">
+        <div class="folder-panel-head">
+          <h3>知識樹</h3>
+          <div class="folder-panel-tools" id="folder-panel-tools" style="display:none;">
+            <button class="btn small secondary" id="folder-new-btn" type="button">新增資料夾</button>
+            <button class="btn small secondary" id="folder-from-departments-btn" type="button">依組織架構建立部門資料夾</button>
+          </div>
+        </div>
+        <div class="folder-tree" id="folder-tree"></div>
+        <div class="folder-actions" id="folder-actions" style="display:none;">
+          <span class="folder-selected" id="folder-selected-label"></span>
+          <button class="btn small secondary" id="folder-edit-btn" type="button">改名／移動</button>
+          <button class="btn small secondary" id="folder-permissions-btn" type="button">資料夾權限</button>
+          <button class="btn small danger" id="folder-delete-btn" type="button">刪除資料夾</button>
+        </div>
+        <div class="status-line" id="folder-status"></div>
+      </div>
+      <div class="table-wrap"><table id="collections-table">
+        <thead><tr><th>來源</th><th>知識庫名稱</th><th>資料夾</th><th>類型</th><th>最新版本</th><th>生效版本</th><th>處理狀態</th><th>文件數</th><th>可見範圍</th><th>操作</th></tr></thead>
+        <tbody><tr class="empty-row"><td colspan="10" class="empty">載入中…</td></tr></tbody>
+      </table></div>
+    </section>
+
+    <section class="card" id="documents-card" style="display:none;">
+      <div class="document-header">
+        <a class="back-link" href="#" id="back-to-collections"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>返回 Collections</a>
+        <div class="document-title-row">
+          <h2 id="documents-heading"></h2>
+          <div class="document-header-actions">
+            <button class="btn secondary" id="import-btn" type="button" style="display:none;">從檔案匯入</button>
+            <button class="btn" id="add-btn" type="button" style="display:none;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>新增知識</button>
+            <input type="file" id="import-file-input" multiple accept=".pdf,.docx,.txt,.md" hidden>
+          </div>
+        </div>
+        <p class="doc-hint" id="documents-hint"></p>
+        <p id="documents-write-status" class="doc-hint" role="status" hidden></p>
+      </div>
+      <div class="document-tools"><div class="card-subtitle">知識內容與向量狀態</div><label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="document-search" type="search" placeholder="搜尋知識內容…" aria-label="搜尋知識內容"></label></div>
+      <div class="table-wrap"><table id="documents-table"><thead id="documents-thead"></thead><tbody></tbody></table></div>
+    </section>
+  </main>
+</div>
+
+<div class="overlay" id="collection-form-overlay" style="display:none;">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="collection-modal-title">
+    <div class="modal-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M12 14v7M8.5 17.5h7"/></svg></div>
+    <h3 id="collection-modal-title">新增知識庫</h3>
+    <p class="modal-description">建立一個獨立的知識空間，之後即可加入內容並建立檢索索引。</p>
+    <form id="collection-form">
+      <div class="field">
+        <label>知識庫代稱</label>
+        <input name="collection_key" placeholder="例如：customer-faq" required autocomplete="off">
+        <p class="field-hint">請取一個好記的英文代稱，只能用英文字母、數字、底線或連字號。建立後就是一個全新、獨立的知識庫，可以馬上開始新增內容。</p>
+      </div>
+      <div class="field">
+        <label>放進資料夾</label>
+        <select name="folder_id" id="collection-folder-select"></select>
+        <p class="field-hint">放進資料夾後，預設會沿用該資料夾的可見範圍與部門授權，之後仍可在權限管理單獨調整。</p>
+      </div>
+      <div class="status-line" id="collection-form-status"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn secondary" id="collection-cancel-btn">取消</button>
+        <button type="submit" class="btn" id="collection-submit-btn">建立</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="overlay" id="permissions-overlay" style="display:none;">
+  <div class="modal permissions-modal" role="dialog" aria-modal="true" aria-labelledby="permissions-modal-title">
+    <header class="permissions-header">
+      <div class="modal-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 13a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V19a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 17.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.69 13 1.65 1.65 0 0 0 3.18 12H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 7.18a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 2.6a1.65 1.65 0 0 0 1-1.51V1a2 2 0 1 1 4 0v.09c0 .67.39 1.27 1 1.51.6.25 1.3.12 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06c-.45.52-.58 1.22-.33 1.82.24.61.84 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.67 0-1.27.39-1.51 1Z"/></svg></div>
+      <div class="permissions-header-copy">
+        <div class="permissions-kicker">Access control</div>
+        <h3 id="permissions-modal-title">權限管理</h3>
+        <p class="modal-description" id="permissions-modal-subtitle"></p>
+      </div>
+    </header>
+
+    <div class="permissions-body">
+      <section class="permission-section">
+        <div class="permission-section-head"><span class="permission-step">01</span><div><h4>可見範圍</h4><p id="permissions-scope-desc">設定這個知識庫預設開放給全公司、僅限指定部門，或沿用所屬資料夾。</p></div></div>
+        <div class="scope-options" role="radiogroup" aria-label="知識庫可見範圍">
+          <label class="scope-option"><input type="radio" name="permissions-visibility-scope" value="company"><span class="scope-option-copy"><strong>全公司可見</strong><small>所有同仁皆可查看（經由已授權的系統，或持有管理頁使用權限者）</small></span></label>
+          <label class="scope-option"><input type="radio" name="permissions-visibility-scope" value="restricted"><span class="scope-option-copy"><strong>限定部門</strong><small>只有勾選部門及個別授權人員可以查看</small></span></label>
+          <label class="scope-option" id="permissions-inherit-option"><input type="radio" name="permissions-visibility-scope" value="inherit"><span class="scope-option-copy"><strong id="permissions-inherit-title">沿用資料夾</strong><small id="permissions-inherit-desc">跟著所屬資料夾的可見範圍與部門授權</small></span></label>
+        </div>
+        <p class="field-hint" id="permissions-effective-hint"></p>
+        <div class="field permission-subfield" id="permissions-department-field" style="display:none;">
+          <label>開放部門（可複選）</label>
+          <div class="department-checklist" id="permissions-department-checklist"></div>
+          <p class="field-hint">勾選上層部門時，底下各層部門的成員也會一併看得到。</p>
+        </div>
+        <div class="permission-section-actions">
+          <div class="status-line" id="permissions-visibility-status"></div>
+          <button type="button" class="btn" id="permissions-save-visibility-btn">儲存可見範圍</button>
+        </div>
+      </section>
+
+      <section class="permission-section" id="permissions-section-view">
+        <div class="permission-section-head"><span class="permission-step">02</span><div><h4>觀看權限例外</h4><p>針對特定人員額外允許或禁止觀看；個別設定優先於部門設定。</p></div></div>
+        <div class="grants-list" id="permissions-view-grants-list"></div>
+        <div class="grant-composer">
+          <div class="user-picker" id="permissions-view-grant-user-picker">
+            <div class="user-picker-control">
+              <svg class="user-picker-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input class="user-picker-input" id="permissions-view-grant-user-search" type="search" autocomplete="off" placeholder="搜尋帳號、姓名或部門…" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="permissions-view-grant-user-options">
+              <button class="user-picker-toggle" type="button" aria-label="顯示觀看授權人員清單" tabindex="-1"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m5.5 7.5 4.5 4.5 4.5-4.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+            <input type="hidden" id="permissions-view-grant-user">
+            <div class="user-picker-menu" id="permissions-view-grant-user-options" role="listbox" hidden></div>
+          </div>
+          <select id="permissions-view-grant-type" aria-label="觀看授權類型"><option value="allow">允許觀看</option><option value="deny">禁止觀看</option></select>
+          <button type="button" class="btn small" id="permissions-add-view-grant-btn">新增</button>
+        </div>
+      </section>
+
+      <section class="permission-section" id="permissions-section-edit">
+        <div class="permission-section-head"><span class="permission-step">03</span><div><h4 id="permissions-edit-title">編輯權限</h4><p id="permissions-edit-desc">允許特定人員維護內容；此權限不會將人員提升為全域管理者。</p></div></div>
+        <div class="field permission-subfield" id="permissions-edit-departments-field" style="display:none;margin:0 0 14px;">
+          <label>維護部門（可複選）</label>
+          <div class="department-checklist" id="permissions-edit-department-checklist"></div>
+          <p class="field-hint">被勾選部門（含下屬部門）的成員可以維護這個資料夾底下整棵子樹的知識內容；仍須看得到該知識庫，也不包含任何權限管理。</p>
+          <div class="permission-section-actions">
+            <div class="status-line" id="permissions-edit-departments-status"></div>
+            <button type="button" class="btn small" id="permissions-save-edit-departments-btn">儲存維護部門</button>
+          </div>
+        </div>
+        <div class="grants-list" id="permissions-edit-grants-list"></div>
+        <div class="grant-composer edit">
+          <div class="user-picker" id="permissions-edit-grant-user-picker">
+            <div class="user-picker-control">
+              <svg class="user-picker-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input class="user-picker-input" id="permissions-edit-grant-user-search" type="search" autocomplete="off" placeholder="搜尋帳號、姓名或部門…" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="permissions-edit-grant-user-options">
+              <button class="user-picker-toggle" type="button" aria-label="顯示編輯授權人員清單" tabindex="-1"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m5.5 7.5 4.5 4.5 4.5-4.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+            <input type="hidden" id="permissions-edit-grant-user">
+            <div class="user-picker-menu" id="permissions-edit-grant-user-options" role="listbox" hidden></div>
+          </div>
+          <button type="button" class="btn small" id="permissions-add-edit-grant-btn">新增</button>
+        </div>
+      </section>
+
+      <section class="permission-section" id="permissions-section-clients" style="display:none;">
+        <div class="permission-section-head"><span class="permission-step">04</span><div><h4>對系統開放</h4><p>打開開關，該系統才能代使用者使用這個知識庫；使用者仍須符合上面的可見範圍。調整立即生效。</p></div></div>
+        <div class="grants-list" id="permissions-clients-list"></div>
+      </section>
+    </div>
+
+    <footer class="permissions-footer">
+      <div class="status-line" id="permissions-grants-status"></div>
+      <button type="button" class="btn secondary" id="permissions-close-btn">關閉</button>
+    </footer>
+  </div>
+</div>
+
+<div class="overlay" id="folder-form-overlay" style="display:none;">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="folder-modal-title">
+    <h3 id="folder-modal-title">新增資料夾</h3>
+    <p class="modal-description">資料夾用來分類知識庫，並讓可見範圍可以整批往下沿用。</p>
+    <form id="folder-form">
+      <div class="field"><label>資料夾名稱</label><input name="name" maxlength="60" required autocomplete="off"></div>
+      <div class="field"><label>上層資料夾</label><select name="parent_id" id="folder-parent-select"></select></div>
+      <div class="field">
+        <label>負責部門（選填）</label>
+        <select name="owner_department" id="folder-owner-select"></select>
+        <p class="field-hint">只用來標示由哪個部門維護，不會自動授予任何權限；權限請用「資料夾權限」設定。</p>
+      </div>
+      <div class="status-line" id="folder-form-status"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn secondary" id="folder-form-cancel-btn">取消</button>
+        <button type="submit" class="btn" id="folder-form-submit-btn">儲存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="overlay" id="collection-folder-overlay" style="display:none;">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="collection-folder-title">
+    <h3 id="collection-folder-title">移動知識庫</h3>
+    <p class="modal-description" id="collection-folder-desc"></p>
+    <form id="collection-folder-form">
+      <div class="field"><label>資料夾</label><select name="folder_id" id="collection-folder-move-select"></select></div>
+      <div class="status-line" id="collection-folder-status"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn secondary" id="collection-folder-cancel-btn">取消</button>
+        <button type="submit" class="btn">移動</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="overlay" id="import-overlay" style="display:none;">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="import-modal-title" style="width:min(640px,100%);">
+    <h3 id="import-modal-title">從檔案匯入</h3>
+    <p class="modal-description">支援 PDF（需有文字層）、Word（.docx）、TXT、MD。系統只會把檔案轉成文字，確認後才會加入知識庫，原始檔案不會被保存。</p>
+    <div class="table-wrap" style="max-height:300px;overflow:auto;margin-bottom:12px;">
+      <table><thead><tr><th style="width:34px;"></th><th>檔案</th><th>結果</th></tr></thead><tbody id="import-rows"></tbody></table>
+    </div>
+    <div class="status-line" id="import-status"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn secondary" id="import-cancel-btn">關閉</button>
+      <button type="button" class="btn" id="import-confirm-btn" disabled>匯入選取的檔案</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="form-overlay" style="display:none;">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="form-title">
+    <div class="modal-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg></div>
+    <h3 id="form-title">新增知識</h3>
+    <p class="modal-description">填寫知識內容與必要欄位，儲存後系統會自動更新檢索索引。</p>
+    <form id="knowledge-form">
+      <div class="field" id="form-upload-field" style="display:none;">
+        <label>從檔案放入（選填）</label>
+        <div class="form-upload">
+          <button type="button" class="btn secondary" id="form-upload-btn">選擇檔案</button>
+          <input type="file" id="edit-file-input" accept=".pdf,.docx,.txt,.md" hidden>
+          <p class="field-hint" id="form-upload-hint"></p>
+        </div>
+      </div>
+      <div id="proxied-fields">
+        <div class="field"><label>分類</label>
+          <select name="category">
+            <option value="glossary">詞彙</option>
+            <option value="people">人物</option>
+            <option value="organizations">組織</option>
+            <option value="projects">專案</option>
+            <option value="rules">規則</option>
+          </select>
+        </div>
+        <div class="field"><label>詞條 / 名稱</label><input name="term"></div>
+        <div class="field"><label>說明</label><textarea name="definition"></textarea></div>
+        <div class="field"><label>可信程度</label>
+          <select name="confidence">
+            <option value="人工確認">人工確認</option>
+            <option value="高">高</option>
+            <option value="中">中</option>
+            <option value="低">低</option>
+            <option value="待確認">待確認</option>
+          </select>
+        </div>
+        <div class="field"><label>狀態</label>
+          <select name="status">
+            <option value="active">啟用</option>
+            <option value="inactive">停用</option>
+          </select>
+        </div>
+        <div class="field"><label>審核備註（選填）</label><input name="reviewer_note"></div>
+      </div>
+      <div id="native-fields" style="display:none;">
+        <div class="field"><label>標題</label><input name="title"></div>
+        <div class="field"><label>內容</label><textarea name="body"></textarea></div>
+      </div>
+      <div class="status-line" id="form-status" role="status"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn secondary" id="cancel-btn">取消</button>
+        <button type="submit" class="btn" id="submit-btn">儲存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const CATEGORY_LABELS = {glossary:'詞彙', people:'人物', organizations:'組織', projects:'專案', rules:'規則', meeting_memory:'會議記憶', noise:'雜訊'};
+const STATUS_LABELS = {active:'啟用', inactive:'停用', rejected:'拒絕', noise:'雜訊'};
+
+const PROXIED_THEAD = '<tr><th>詞條</th><th>說明</th><th>分類</th><th>可信度</th><th>狀態</th><th>向量</th><th>操作</th></tr>';
+const NATIVE_THEAD = '<tr><th>標題</th><th>內容</th><th>向量</th><th>操作</th></tr>';
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+}
+
+async function apiRequest(url, options = {}) {
+  const res = await fetch(url, {
+    ...options,
+    headers: options.body ? {'Content-Type': 'application/json', ...(options.headers||{})} : options.headers,
+  });
+  let body = null;
+  try { body = await res.json(); } catch (_) { /* empty body, e.g. some errors */ }
+  if (!res.ok) {
+    const message = (body && body.detail) ? body.detail : `HTTP ${res.status}`;
+    throw new Error(message);
+  }
+  return body;
+}
+
+const STATUS_BADGE_LABELS = {ready:'已完成', indexing:'處理中', superseded:'已被取代', failed:'失敗'};
+
+function statusBadge(status) {
+  if (!status) return '<span class="empty">（尚無資料）</span>';
+  return `<span class="badge ${status}">${STATUS_BADGE_LABELS[status] ?? status}</span>`;
+}
+
+function formatElapsed(minutes) {
+  if (minutes < 60) return `${minutes} 分鐘`;
+  if (minutes < 60 * 24) return `${Math.floor(minutes / 60)} 小時`;
+  return `${Math.floor(minutes / (60 * 24))} 天`;
+}
+
+// 狀態欄：頁面自己判斷「向量是不是目前設定的模型算好的」「是不是正在重新算」，管理者不用去對版本號。
+//   已完成            向量就是目前模型算的，查得到
+//   處理中／重新計算向量中   最新一版正在建索引（顯示算到幾段）；換模型後算完會自動切過去、恢復查詢
+//   需重算向量        生效的那一版是舊模型算的，查詢現在會跳過它，而且沒有任何新版本在算（要由來源重新推送）
+// 「處理中」「失敗」旁邊再補一行小字：停了多久、上次失敗的原因（原因只有管理者拿得到）。
+// 背景 worker 會自己重試，所以這裡只是讓人知道「不是卡死沒人管，是在等服務恢復」。
+function vectorModelText(model, revision) {
+  return `${escapeHtml(model || '未知模型')}（第 ${escapeHtml(String(revision ?? '?'))} 版）`;
+}
+
+function statusCell(c, embedding) {
+  const stale = Boolean(c.vectors_stale);
+  const working = c.latest_status === 'indexing';
+  const failed = c.latest_status === 'failed';
+  let badge = statusBadge(c.latest_status);
+  if (stale && working) badge = '<span class="badge indexing">重新計算向量中</span>';
+  else if (stale && !failed) badge = '<span class="badge stale">需重算向量</span>';
+
+  const progress = [];
+  if (working && c.indexing_total != null) progress.push(`向量已算 ${c.indexing_done}/${c.indexing_total} 段`);
+
+  const trouble = [];
+  if (working || failed) {
+    const minutes = c.latest_accepted_at ? Math.floor((Date.now() - new Date(c.latest_accepted_at).getTime()) / 60000) : 0;
+    if (minutes >= 5) trouble.push(`已 ${formatElapsed(minutes)}`);
+    if (c.latest_error) {
+      const shortError = c.latest_error.length > 70 ? `${c.latest_error.slice(0, 70)}…` : c.latest_error;
+      trouble.push(`上次失敗：<span title="${escapeHtml(c.latest_error)}">${escapeHtml(shortError)}</span>`);
+    } else if (c.latest_has_error) {
+      trouble.push('上次處理失敗');
+    }
+    if (failed) trouble.push('背景會每 5 分鐘自動重試');
+    else if (trouble.length) trouble.push('背景會自動重試');
+  }
+
+  const staleNotes = [];
+  if (stale) {
+    staleNotes.push(`向量是${vectorModelText(c.active_embedding_model, c.active_embedding_revision)}算的，目前設定是${vectorModelText(embedding && embedding.model, embedding && embedding.revision)}，查詢暫時跳過這個知識庫`);
+    if (working) staleNotes.push('算完會自動恢復查詢');
+    else if (!failed) staleNotes.push(c.write_mode === 'proxied' ? `要由來源系統（${escapeHtml(c.system)}）重新推送一次` : '編輯儲存任一筆知識就會重算');
+  }
+
+  const notes = [...progress, ...trouble, ...staleNotes];
+  if (!notes.length) return badge;
+  return `${badge}<div class="status-note">${notes.join('<br>')}</div>`;
+}
+
+function writeModeBadge(mode) {
+  return mode === 'proxied'
+    ? '<span class="badge proxied">可編輯・同步自其他系統</span>'
+    : '<span class="badge native">可編輯・在此建立</span>';
+}
+
+let current = null; // {system, collectionKey, writeMode, canEdit}
+let isAdmin = false;
+
+let collectionsCache = [];
+let currentEmbedding = null; // 目前部署設定的向量模型 {model, revision}，後台列表一併回傳
+const folderState = { folders: [], selected: null }; // selected: null=全部、'__none__'=未分類、其餘為資料夾 id
+
+function folderById(id) {
+  return folderState.folders.find((f) => f.id === id) || null;
+}
+
+function folderIdsUnder(id) {
+  const ids = new Set([id]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const f of folderState.folders) {
+      if (f.parent_id && ids.has(f.parent_id) && !ids.has(f.id)) { ids.add(f.id); grew = true; }
+    }
+  }
+  return ids;
+}
+
+function matchesFolderFilter(c) {
+  if (folderState.selected === null) return true;
+  if (folderState.selected === '__none__') return !c.folder_id;
+  return Boolean(c.folder_id) && folderIdsUnder(folderState.selected).has(c.folder_id);
+}
+
+function folderOptionsHtml(selectedId, { noneLabel = '（未分類，放在最上層）', excludeId = null } = {}) {
+  const blocked = excludeId ? folderIdsUnder(excludeId) : new Set();
+  // 非管理者只能放進自己有維護權的資料夾，也不能放在最上層
+  const options = isAdmin ? [`<option value="">${escapeHtml(noneLabel)}</option>`] : [];
+  for (const f of folderState.folders) {
+    if (blocked.has(f.id)) continue;
+    if (!isAdmin && !f.can_edit) continue;
+    options.push(`<option value="${escapeHtml(f.id)}"${f.id === selectedId ? ' selected' : ''}>${'　'.repeat(f.depth)}${escapeHtml(f.name)}</option>`);
+  }
+  return options.join('');
+}
+
+function visibilityBadge(c) {
+  let badge;
+  if (c.visibility_scope !== 'restricted') {
+    badge = '<span class="badge native">全公司</span>';
+  } else {
+    const parts = [];
+    if (c.department_grant_count) parts.push(`${c.department_grant_count}個部門`);
+    if (c.view_grant_count) parts.push(`${c.view_grant_count}位個人`);
+    badge = `<span class="badge proxied">限定${parts.length ? '（' + parts.join('＋') + '）' : ''}</span>`;
+  }
+  if (c.configured_scope === 'inherit') {
+    const from = c.inherited_from ? `沿用「${escapeHtml(c.inherited_from)}」` : '沿用資料夾';
+    badge += ` <span class="badge superseded" title="可見範圍沿用所屬資料夾">${from}</span>`;
+  }
+  return badge;
+}
+
+function renderFolderTree() {
+  const tree = document.getElementById('folder-tree');
+  const unfiled = collectionsCache.filter((c) => !c.folder_id).length;
+  const nodes = [{ id: null, name: '全部知識庫', depth: 0, count: collectionsCache.length }];
+  if (unfiled) nodes.push({ id: '__none__', name: '未分類', depth: 0, count: unfiled });
+  for (const f of folderState.folders) {
+    const ids = folderIdsUnder(f.id);
+    nodes.push({
+      id: f.id, name: f.name, depth: f.depth, folder: true, owner: f.owner_department, scope: f.visibility_scope,
+      count: collectionsCache.filter((c) => c.folder_id && ids.has(c.folder_id)).length,
+    });
+  }
+  tree.innerHTML = nodes.map((n, index) => {
+    const meta = [];
+    if (n.owner) meta.push(escapeHtml(n.owner));
+    if (n.scope === 'restricted') meta.push('限定部門');
+    meta.push(`${n.count} 個知識庫`);
+    const active = folderState.selected === n.id ? ' active' : '';
+    return `<button type="button" class="folder-node${active}" data-index="${index}" style="padding-left:${10 + (n.depth || 0) * 18}px">`
+      + `<span class="folder-name">${n.folder ? '▸ ' : ''}${escapeHtml(n.name)}</span>`
+      + `<span class="folder-meta">${meta.join(' · ')}</span></button>`;
+  }).join('');
+  tree.querySelectorAll('.folder-node').forEach((button) => {
+    button.addEventListener('click', () => {
+      folderState.selected = nodes[Number(button.dataset.index)].id;
+      renderFolderTree();
+      renderCollectionsTable();
+    });
+  });
+
+  const selectedFolder = folderState.selected && folderState.selected !== '__none__' ? folderById(folderState.selected) : null;
+  // 管理者看得到全部操作；只有「維護權」的人只能在自己有權的資料夾裡建立
+  // 子資料夾與知識庫。伺服器端會再次驗證，這裡只是不顯示做不到的按鈕。
+  const canEditSelected = Boolean(selectedFolder && selectedFolder.can_edit);
+  document.getElementById('folder-panel-tools').style.display = (isAdmin || canEditSelected) ? '' : 'none';
+  document.getElementById('folder-from-departments-btn').style.display = isAdmin ? '' : 'none';
+  document.getElementById('folder-actions').style.display = isAdmin && selectedFolder ? '' : 'none';
+  document.getElementById('new-collection-btn').style.display = (isAdmin || canEditSelected) ? '' : 'none';
+  if (selectedFolder) {
+    const owner = selectedFolder.owner_department ? `，負責部門：${selectedFolder.owner_department}` : '';
+    document.getElementById('folder-selected-label').textContent = `已選擇資料夾：${selectedFolder.path.join(' › ')}${owner}`;
+  }
+}
+
+function renderCollectionsTable() {
+  const tbody = document.querySelector('#collections-table tbody');
+  const list = collectionsCache.filter(matchesFolderFilter);
+  if (!collectionsCache.length) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="10" class="empty"><div class="empty-state-icon">＋</div>目前還沒有任何知識庫，按右上角建立第一個。</td></tr>';
+    return;
+  }
+  if (!list.length) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="10" class="empty">這個資料夾底下目前沒有知識庫。</td></tr>';
+    return;
+  }
+  tbody.innerHTML = '';
+  for (const c of list) {
+    const tr = document.createElement('tr');
+    tr.className = 'clickable';
+    tr.tabIndex = 0;
+    tr.setAttribute('role', 'button');
+    tr.setAttribute('aria-label', `開啟知識庫 ${c.collection_key}`);
+    tr.title = '查看知識庫內容';
+    const folderText = (c.folder_path || []).join(' › ');
+    tr.dataset.search = `${c.system} ${c.collection_key} ${c.write_mode} ${c.latest_status} ${c.vectors_stale ? '需重算向量' : ''} ${folderText}`.toLocaleLowerCase();
+    const adminCell = isAdmin
+      ? `<td><div class="row-actions"><button class="btn small secondary" data-action="permissions" type="button">權限管理</button> <button class="btn small secondary" data-action="move" type="button">移動</button></div></td>`
+      : '<td></td>';
+    tr.innerHTML = `
+      <td><span class="collection-source">${escapeHtml(c.system)}</span></td>
+      <td><span class="collection-name">${escapeHtml(c.collection_key)}</span></td>
+      <td class="folder-path-cell">${folderText ? escapeHtml(folderText) : '—'}</td>
+      <td>${writeModeBadge(c.write_mode)}</td>
+      <td>${c.received_generation}</td>
+      <td>${c.active_generation ?? '<span class="empty">尚未啟用</span>'}</td>
+      <td>${statusCell(c, currentEmbedding)}</td>
+      <td>${c.latest_document_count ?? '—'}</td>
+      <td>${visibilityBadge(c)}</td>
+      ${adminCell}
+    `;
+    const openCollection = () => showDocuments(c.system, c.collection_key, c.write_mode, Boolean(c.can_edit), Boolean(c.can_edit && c.can_write_source));
+    tr.addEventListener('click', openCollection);
+    tr.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      openCollection();
+    });
+    if (isAdmin) {
+      tr.querySelector('[data-action="permissions"]').addEventListener('click', (event) => {
+        event.stopPropagation();
+        openPermissionsModal(c.system, c.collection_key);
+      });
+      tr.querySelector('[data-action="move"]').addEventListener('click', (event) => {
+        event.stopPropagation();
+        openMoveCollection(c);
+      });
+    }
+    tbody.appendChild(tr);
+  }
+  filterTableRows('collection-search', '#collections-table');
+}
+
+// 有知識庫正在建索引時每 5 秒自己更新一次（算完會自己變成「已完成」）；
+// 沒有在算、但有「需重算向量」的，每 30 秒看一次（來源系統一重新推送，這裡就會自己轉成「重新計算向量中」）。
+// 頁面在背景分頁時不更新；都沒有的時候不輪詢。
+let collectionsPollTimer = null;
+function scheduleCollectionsPoll(collections) {
+  clearTimeout(collectionsPollTimer);
+  collectionsPollTimer = null;
+  const working = collections.some((c) => c.latest_status === 'indexing');
+  const waiting = collections.some((c) => c.vectors_stale);
+  if (!working && !waiting) return;
+  collectionsPollTimer = setTimeout(() => {
+    if (document.hidden) scheduleCollectionsPoll(collections);
+    else loadCollections();
+  }, working ? 5000 : 30000);
+}
+
+async function loadCollections() {
+  const hint = document.getElementById('global-hint');
+  const tbody = document.querySelector('#collections-table tbody');
+  try {
+    const [data, folderData] = await Promise.all([
+      apiRequest('/v1/admin/collections'),
+      apiRequest('/v1/admin/folders').catch(() => ({ folders: [] })),
+    ]);
+    isAdmin = Boolean(data.is_admin);
+    collectionsCache = data.collections;
+    currentEmbedding = data.embedding || null;
+    folderState.folders = folderData.folders || [];
+    if (folderState.selected && folderState.selected !== '__none__' && !folderById(folderState.selected)) {
+      folderState.selected = null;
+    }
+    document.getElementById('service-status-dot').className = 'status-dot ready';
+    document.getElementById('service-status-text').textContent = 'RAG 服務已連線';
+    hint.textContent = '點一列可以查看該知識庫的內容，或按右上角建立一個全新的知識庫。每個知識庫都是各自獨立的，在這裡新增、修改或刪除知識都會直接生效。';
+    const totalDocuments = data.collections.reduce((sum, c) => sum + (Number(c.latest_document_count) || 0), 0);
+    document.getElementById('stat-collections').textContent = data.collections.length.toLocaleString();
+    document.getElementById('stat-documents').textContent = totalDocuments.toLocaleString();
+    const staleCount = data.collections.filter((c) => c.vectors_stale).length;
+    document.getElementById('stat-ready').textContent = data.collections.filter((c) => c.latest_status === 'ready' && !c.vectors_stale).length.toLocaleString();
+    const readyNote = document.getElementById('stat-ready-note');
+    readyNote.textContent = staleCount ? `另有 ${staleCount} 個向量不是目前模型算的，查詢暫時跳過` : '可立即提供檢索';
+    readyNote.classList.toggle('warn', staleCount > 0);
+    document.getElementById('stat-indexing').textContent = data.collections.filter((c) => c.latest_status === 'indexing').length.toLocaleString();
+    renderFolderTree();
+    renderCollectionsTable();
+    scheduleCollectionsPoll(data.collections);
+  } catch (err) {
+    document.getElementById('service-status-dot').className = 'status-dot error';
+    document.getElementById('service-status-text').textContent = 'RAG 服務連線異常';
+    hint.textContent = '';
+    ['stat-collections', 'stat-documents', 'stat-ready', 'stat-indexing'].forEach((id) => { document.getElementById(id).textContent = '—'; });
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="10" class="empty">載入失敗：${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+function setActiveSection(section) {
+  document.querySelectorAll('[data-section]').forEach((item) => {
+    item.classList.toggle('active', item.dataset.section === section);
+  });
+}
+
+function showCollectionOverview(section = 'collections', reload = true) {
+  current = null;
+  document.getElementById('documents-card').style.display = 'none';
+  document.getElementById('collections-card').style.display = '';
+  setActiveSection(section);
+  if (reload) loadCollections();
+}
+
+// canUpload：可以編輯、而且能從 RAG 寫入內容（自建的，或來源系統是正本且有來源識別碼的；
+// 像寫作風格知識庫那種沒有來源識別碼的不行）。
+function showDocuments(system, collectionKey, writeMode, canEdit = false, canUpload = false) {
+  current = { system, collectionKey, writeMode, canEdit, canUpload };
+  setActiveSection('collections');
+  document.getElementById('document-search').value = '';
+  document.getElementById('collections-card').style.display = 'none';
+  document.getElementById('documents-card').style.display = '';
+  document.getElementById('documents-heading').textContent = `${system} / ${collectionKey}`;
+  showDocumentWriteStatus('');
+  document.getElementById('documents-thead').innerHTML = writeMode === 'native' ? NATIVE_THEAD : PROXIED_THEAD;
+  document.getElementById('add-btn').style.display = ((writeMode === 'proxied' || writeMode === 'native') && canEdit) ? '' : 'none';
+  document.getElementById('import-btn').style.display = canUpload ? '' : 'none';
+  loadDocuments();
+}
+
+document.getElementById('back-to-collections').addEventListener('click', (e) => {
+  e.preventDefault();
+  showCollectionOverview('collections');
+});
+
+async function loadDocuments() {
+  const hint = document.getElementById('documents-hint');
+  const tbody = document.querySelector('#documents-table tbody');
+  const editable = (current.writeMode === 'proxied' || current.writeMode === 'native') && current.canEdit;
+  const colCount = current.writeMode === 'native' ? 4 : 7;
+  hint.textContent = current.writeMode === 'proxied'
+    ? '這個知識庫的內容來自其他系統。在這裡新增、修改、刪除都會直接同步回去；因為需要一點時間處理，儲存後畫面可能要等幾秒才會顯示最新結果。'
+    : current.writeMode === 'native'
+      ? '這是直接在這裡建立的知識庫，新增、修改、刪除都會立即生效。'
+      : '這個知識庫目前只能瀏覽，還沒有開放編輯功能。';
+  tbody.innerHTML = `<tr class="empty-row"><td colspan="${colCount}" class="empty">載入中…</td></tr>`;
+  try {
+    const data = await apiRequest(`/v1/admin/collections/${encodeURIComponent(current.system)}/${encodeURIComponent(current.collectionKey)}/documents`);
+    if (!data.documents.length) {
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="${colCount}" class="empty"><div class="empty-state-icon">＋</div>這個知識庫目前還沒有任何內容。</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = '';
+    for (const d of data.documents) {
+      const m = d.metadata || {};
+      const tr = document.createElement('tr');
+      tr.dataset.search = `${m.title ?? ''} ${m.body ?? ''} ${m.term ?? ''} ${m.definition ?? ''} ${m.category ?? ''} ${m.status ?? ''} ${d.external_ref ?? ''}`.toLocaleLowerCase();
+      const chunkNote = d.chunk_count > 1 ? ` · ${d.chunk_count} 段` : '';
+      const vectorCell = `<td>${d.has_embedding ? `<span class="badge ready">已算好${chunkNote}</span>` : `<span class="badge missing">缺向量${chunkNote}</span>`}</td>`;
+      const bodyText = String(m.body ?? '');
+      const bodyPreview = bodyText.length > 120 ? `${bodyText.slice(0, 120)}…` : bodyText;
+      const actionsCell = editable ? `<td><div class="row-actions">
+          <button class="btn small secondary" data-action="edit">編輯</button>
+          <button class="btn small danger" data-action="delete">刪除</button>
+        </div></td>` : '';
+      tr.innerHTML = current.writeMode === 'native'
+        ? `<td>${escapeHtml(m.title ?? d.external_ref)}${m.source_file ? `<div class="folder-path-cell">來源檔案：${escapeHtml(m.source_file)}</div>` : ''}</td><td>${escapeHtml(bodyPreview)}</td>${vectorCell}${actionsCell}`
+        : `<td>${escapeHtml(m.term ?? d.external_ref)}</td><td>${escapeHtml(m.definition ?? d.content)}</td>`
+          + `<td>${escapeHtml(CATEGORY_LABELS[m.category] ?? m.category ?? '—')}</td>`
+          + `<td>${escapeHtml(m.confidence ?? '—')}</td>`
+          + `<td>${escapeHtml(STATUS_LABELS[m.status] ?? m.status ?? '—')}</td>${vectorCell}${actionsCell}`;
+      if (editable) {
+        tr.querySelector('[data-action="edit"]').addEventListener('click', () => openForm('edit', d));
+        tr.querySelector('[data-action="delete"]').addEventListener('click', () => confirmDelete(d));
+      }
+      tbody.appendChild(tr);
+    }
+  } catch (err) {
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="${colCount}" class="empty">載入失敗：${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+document.getElementById('add-btn').addEventListener('click', () => openForm('create', null));
+
+let formMode = 'create';
+let formTargetRef = null;
+
+let pendingSourceFile = null; // 從檔案匯入、尚未儲存的來源檔名
+let editFileRead = null;
+
+function cancelEditFileRead() {
+  if (!editFileRead) return;
+  editFileRead.abort();
+  editFileRead = null;
+  document.getElementById('form-upload-btn').disabled = false;
+  document.getElementById('submit-btn').disabled = false;
+}
+
+function openForm(mode, doc) {
+  if (!current?.canEdit) return;
+  cancelEditFileRead();
+  pendingSourceFile = null;
+  formMode = mode;
+  formTargetRef = doc ? doc.external_ref : null;
+  const form = document.getElementById('knowledge-form');
+  form.reset();
+  document.getElementById('form-title').textContent = mode === 'create' ? '新增知識' : '編輯知識';
+  document.getElementById('form-status').textContent = '';
+  document.getElementById('form-status').className = 'status-line';
+
+  const isNative = current.writeMode === 'native';
+  document.getElementById('proxied-fields').style.display = isNative ? 'none' : '';
+  document.getElementById('native-fields').style.display = isNative ? '' : 'none';
+  // 每個可以從 RAG 寫入的知識庫，新增時都能選檔案：自建的整份存成一份文件（單檔帶入下面的標題與內容）；
+  // 會議同步與管理部的正本在來源系統，檔案會切成數段、每段一筆條目（先預覽再寫入），不帶入詞條表單。
+  const uploadHint = document.getElementById('form-upload-hint');
+  document.getElementById('form-upload-field').style.display = current.canUpload ? '' : 'none';
+  document.getElementById('form-upload-btn').textContent = mode === 'edit' ? '從檔案追加文字' : '選擇檔案';
+  if (mode === 'edit') {
+    uploadHint.textContent = '支援 PDF、Word（.docx）、TXT、MD。文字會加到內文末尾，確認後再儲存。';
+  } else if (isNative) {
+    uploadHint.textContent = '支援 PDF、Word（.docx）、TXT、MD。選一個檔案會帶入標題與內容，確認後再儲存；選多個檔案會列出清單，勾選後一次匯入。';
+  } else {
+    uploadHint.textContent = '支援 PDF、Word（.docx）、TXT、MD。檔案會依標題與段落切成數段，每段存成一筆條目；先列出會切成幾筆，確認後才寫入。';
+  }
+
+  if (doc) {
+    const m = doc.metadata || {};
+    if (isNative) {
+      form.title.value = m.title || '';
+      form.body.value = m.body || '';
+    } else {
+      form.category.value = m.category || 'glossary';
+      form.term.value = m.term || '';
+      form.definition.value = m.definition || '';
+      form.confidence.value = m.confidence || '人工確認';
+      form.status.value = m.status || 'active';
+      form.reviewer_note.value = m.reviewer_note || '';
+    }
+  }
+  document.getElementById('form-overlay').style.display = 'flex';
+}
+
+function closeForm() {
+  cancelEditFileRead();
+  document.getElementById('form-overlay').style.display = 'none';
+}
+document.getElementById('cancel-btn').addEventListener('click', closeForm);
+
+async function waitForGeneration(targetGeneration, timeoutMs = 10000, onProgress = null) {
+  if (targetGeneration == null) return 'pending';
+  const statusUrl = `${collectionApi()}/status`;
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const status = await apiRequest(statusUrl);
+      if (status.active_generation != null && status.active_generation >= targetGeneration) return 'ready';
+      if (onProgress && status.progress && status.progress.total_chunks > 0) {
+        const done = status.progress.total_chunks - status.progress.missing_chunks;
+        onProgress(`索引建立中（${done} / ${status.progress.total_chunks} 段）…`);
+      }
+      if (status.latest_status === 'failed' && status.received_generation === targetGeneration) return 'failed';
+    } catch (_) { /* keep polling until timeout */ }
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  return 'pending';
+}
+
+function showDocumentWriteStatus(message) {
+  const status = document.getElementById('documents-write-status');
+  status.textContent = message;
+  status.hidden = !message;
+}
+
+document.getElementById('knowledge-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const statusLine = document.getElementById('form-status');
+  const submitBtn = document.getElementById('submit-btn');
+  const uploadBtn = document.getElementById('form-upload-btn');
+  const cancelBtn = document.getElementById('cancel-btn');
+  if (!current?.canEdit || submitBtn.disabled) return;
+  const collection = current;
+  const form = e.target;
+  const isNative = current.writeMode === 'native';
+
+  if (isNative && !form.title.value.trim()) {
+    statusLine.className = 'status-line error';
+    statusLine.textContent = '請填寫標題。';
+    return;
+  }
+  const payload = isNative
+    ? { title: form.title.value.trim(), body: form.body.value.trim(), ...(pendingSourceFile && formMode === 'create' ? { source_file: pendingSourceFile } : {}) }
+    : {
+        category: form.category.value,
+        term: form.term.value.trim(),
+        definition: form.definition.value.trim(),
+        confidence: form.confidence.value,
+        status: form.status.value,
+        reviewer_note: form.reviewer_note.value.trim(),
+      };
+
+  submitBtn.disabled = true;
+  uploadBtn.disabled = true;
+  cancelBtn.disabled = true;
+  statusLine.className = 'status-line';
+  statusLine.textContent = '送出中…';
+  try {
+    const base = `${collectionApi()}/documents`;
+    const result = formMode === 'create'
+      ? await apiRequest(base, {method: 'POST', body: JSON.stringify(payload)})
+      : await apiRequest(`${base}/${encodeURIComponent(formTargetRef)}`, {method: 'PATCH', body: JSON.stringify(payload)});
+
+    if (result.generation == null) {
+      statusLine.textContent = result.message;
+      if (current === collection) showDocumentWriteStatus(result.message);
+    } else {
+      statusLine.textContent = '已送出，等待向量索引更新…';
+      const indexState = await waitForGeneration(result.generation, 10000, (text) => { statusLine.textContent = text; });
+      if (indexState === 'ready') {
+        statusLine.className = 'status-line ok';
+        statusLine.textContent = '已儲存，向量索引已更新';
+      } else if (indexState === 'failed') {
+        statusLine.className = 'status-line error';
+        statusLine.textContent = '內容已送出，向量索引更新失敗。';
+      } else {
+        statusLine.textContent = '內容已送出，向量索引處理中。';
+      }
+    }
+    await new Promise((r) => setTimeout(r, 1600));
+    closeForm();
+    loadDocuments();
+  } catch (err) {
+    statusLine.className = 'status-line error';
+    statusLine.textContent = `失敗：${err.message}`;
+  } finally {
+    submitBtn.disabled = false;
+    uploadBtn.disabled = false;
+    cancelBtn.disabled = false;
+  }
+});
+
+async function confirmDelete(doc) {
+  const collection = current;
+  const m = doc.metadata || {};
+  const label = m.term || m.title || doc.external_ref;
+  const suffix = current.writeMode === 'native' ? '' : '，這會直接寫回來源系統';
+  if (!confirm(`確定要刪除「${label}」嗎${suffix}。`)) return;
+  try {
+    const url = `/v1/admin/collections/${encodeURIComponent(current.system)}/${encodeURIComponent(current.collectionKey)}/documents/${encodeURIComponent(doc.external_ref)}`;
+    const result = await apiRequest(url, {method: 'DELETE', body: JSON.stringify({})});
+    if (result.generation != null) {
+      await waitForGeneration(result.generation, 8000);
+    }
+    if (current === collection) {
+      showDocumentWriteStatus(result.generation == null ? result.message : '');
+      loadDocuments();
+    }
+  } catch (err) {
+    alert(`刪除失敗：${err.message}`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 權限管理（部門授權＋個人view/edit grant）。只有is_admin的使用者才會看到
+// 「權限管理」按鈕，但這裡的fetch一樣會被伺服器端擋下，前端隱藏純粹是體驗。
+// ---------------------------------------------------------------------------
+
+let permissionsTarget = null; // {kind:'collection', system, collectionKey} 或 {kind:'folder', id, name}
+let directoryCache = null; // 同一次modal開啟期間快取，避免每個動作都重打一次
+
+async function loadDirectoryUsers() {
+  if (!directoryCache) {
+    directoryCache = await apiRequest('/v1/admin/directory/users');
+  }
+  return directoryCache;
+}
+
+function renderDepartmentChecklist(allDepartments, selected, containerId = 'permissions-department-checklist') {
+  // 項目可能是部門名稱字串（舊版 central-iam），或帶 depth 的組織樹節點；
+  // 有層級時改成單欄並依深度縮排，讓「勾上層部門就涵蓋底下各層」看得懂。
+  const container = document.getElementById(containerId);
+  const items = allDepartments.map((item) => (typeof item === 'string' ? { name: item, depth: 0 } : item));
+  container.style.gridTemplateColumns = items.some((item) => item.depth > 0) ? '1fr' : '';
+  container.innerHTML = items.map((item) => `
+    <label class="department-option" style="padding-left:${9 + (item.depth || 0) * 20}px">
+      <input type="checkbox" value="${escapeHtml(item.name)}" ${selected.includes(item.name) ? 'checked' : ''}> ${escapeHtml(item.name)}
+    </label>
+  `).join('') || '<p class="grant-empty">目前沒有任何部門資料。</p>';
+}
+
+function selectedDepartments(containerId = 'permissions-department-checklist') {
+  return Array.from(document.querySelectorAll(`#${containerId} input[type="checkbox"]:checked`)).map((el) => el.value);
+}
+
+const userPickerStates = new WeakMap();
+
+function userPickerLabel(user) {
+  const username = user.username || user.name || user.subject_id || '未命名使用者';
+  const name = user.name && user.name !== username ? ` · ${user.name}` : '';
+  return `${username}${name}（${user.department || '無部門'}）`;
+}
+
+function closeUserPicker(picker) {
+  const state = userPickerStates.get(picker);
+  if (!state) return;
+  picker.classList.remove('open');
+  state.menu.hidden = true;
+  state.input.setAttribute('aria-expanded', 'false');
+  state.input.removeAttribute('aria-activedescendant');
+  state.activeIndex = -1;
+}
+
+function setUserPickerActive(picker, index) {
+  const state = userPickerStates.get(picker);
+  if (!state || !state.filtered.length) return;
+  state.activeIndex = Math.max(0, Math.min(index, state.filtered.length - 1));
+  state.menu.querySelectorAll('.user-picker-option').forEach((option, optionIndex) => {
+    option.classList.toggle('active', optionIndex === state.activeIndex);
+    option.setAttribute('aria-selected', optionIndex === state.activeIndex ? 'true' : 'false');
+  });
+  const activeOption = state.menu.children[state.activeIndex];
+  if (activeOption) {
+    state.input.setAttribute('aria-activedescendant', activeOption.id);
+    activeOption.scrollIntoView({block: 'nearest'});
+  }
+}
+
+function selectUserPickerUser(picker, user) {
+  const state = userPickerStates.get(picker);
+  state.input.value = userPickerLabel(user);
+  state.value.value = user.subject_id || '';
+  closeUserPicker(picker);
+  state.input.focus();
+}
+
+function renderUserPickerOptions(picker, query = '') {
+  const state = userPickerStates.get(picker);
+  const normalizedQuery = query.trim().toLocaleLowerCase('zh-Hant');
+  state.filtered = state.users.filter((user) => {
+    const searchable = [user.username, user.name, user.department, user.subject_id].filter(Boolean).join(' ').toLocaleLowerCase('zh-Hant');
+    return !normalizedQuery || searchable.includes(normalizedQuery);
+  }).slice(0, 50);
+  state.activeIndex = -1;
+  state.menu.innerHTML = '';
+  if (!state.filtered.length) {
+    const empty = document.createElement('div');
+    empty.className = 'user-picker-empty';
+    empty.textContent = normalizedQuery ? '找不到符合的人員' : '目前沒有可選擇的人員';
+    state.menu.appendChild(empty);
+    return;
+  }
+  state.filtered.forEach((user, index) => {
+    const option = document.createElement('button');
+    option.type = 'button';
+    option.className = 'user-picker-option';
+    option.id = `${state.menu.id}-option-${index}`;
+    option.setAttribute('role', 'option');
+    option.setAttribute('aria-selected', 'false');
+    const primary = document.createElement('span');
+    primary.className = 'user-picker-primary';
+    primary.textContent = userPickerLabel(user);
+    option.appendChild(primary);
+    option.addEventListener('pointerdown', (event) => event.preventDefault());
+    option.addEventListener('click', () => selectUserPickerUser(picker, user));
+    state.menu.appendChild(option);
+  });
+}
+
+function openUserPicker(picker) {
+  const state = userPickerStates.get(picker);
+  document.querySelectorAll('.user-picker.open').forEach((openPicker) => {
+    if (openPicker !== picker) closeUserPicker(openPicker);
+  });
+  renderUserPickerOptions(picker, state.value.value ? '' : state.input.value);
+  picker.classList.add('open');
+  state.menu.hidden = false;
+  state.input.setAttribute('aria-expanded', 'true');
+  const pickerRect = picker.getBoundingClientRect();
+  const modalRect = picker.closest('.modal').getBoundingClientRect();
+  const availableBelow = modalRect.bottom - pickerRect.bottom;
+  const availableAbove = pickerRect.top - modalRect.top;
+  const menuHeight = Math.min(state.menu.scrollHeight + 12, 242);
+  picker.classList.toggle('drop-up', availableBelow < menuHeight && availableAbove > availableBelow);
+}
+
+function populateUserPicker(pickerId, users) {
+  const picker = document.getElementById(pickerId);
+  let state = userPickerStates.get(picker);
+  if (!state) {
+    state = {
+      users: [], filtered: [], activeIndex: -1,
+      input: picker.querySelector('.user-picker-input'),
+      value: picker.querySelector('input[type="hidden"]'),
+      menu: picker.querySelector('.user-picker-menu'),
+      toggle: picker.querySelector('.user-picker-toggle'),
+    };
+    userPickerStates.set(picker, state);
+    state.input.addEventListener('focus', () => openUserPicker(picker));
+    state.input.addEventListener('input', () => {
+      state.value.value = '';
+      if (!picker.classList.contains('open')) openUserPicker(picker);
+      else renderUserPickerOptions(picker, state.input.value);
+    });
+    state.toggle.addEventListener('click', () => {
+      if (picker.classList.contains('open')) closeUserPicker(picker);
+      else {
+        state.input.focus();
+        openUserPicker(picker);
+      }
+    });
+    state.input.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        if (!picker.classList.contains('open')) openUserPicker(picker);
+        const direction = event.key === 'ArrowDown' ? 1 : -1;
+        const nextIndex = state.activeIndex < 0 ? (direction > 0 ? 0 : state.filtered.length - 1) : state.activeIndex + direction;
+        setUserPickerActive(picker, nextIndex);
+      } else if (event.key === 'Enter' && picker.classList.contains('open')) {
+        if (state.activeIndex >= 0) {
+          event.preventDefault();
+          selectUserPickerUser(picker, state.filtered[state.activeIndex]);
+        } else if (state.filtered.length === 1) {
+          event.preventDefault();
+          selectUserPickerUser(picker, state.filtered[0]);
+        }
+      } else if (event.key === 'Escape') {
+        closeUserPicker(picker);
+      }
+    });
+  }
+  state.users = users;
+  state.input.value = '';
+  state.value.value = '';
+  closeUserPicker(picker);
+}
+
+document.addEventListener('pointerdown', (event) => {
+  document.querySelectorAll('.user-picker.open').forEach((picker) => {
+    if (!picker.contains(event.target)) closeUserPicker(picker);
+  });
+});
+
+function renderGrantsList(containerId, grants, kind) {
+  const container = document.getElementById(containerId);
+  if (!grants.length) {
+    container.innerHTML = '<p class="grant-empty">目前沒有任何個別授權。</p>';
+    return;
+  }
+  container.innerHTML = grants.map((g) => {
+    const typeLabel = kind === 'view' ? (g.grant_type === 'deny' ? '<span class="badge failed">禁止</span>' : '<span class="badge ready">允許</span>') : '';
+    return `<div class="grant-row">
+      <span class="grant-user"><span class="grant-user-name">${escapeHtml(g.username || g.subject_id)}</span>${typeLabel}</span>
+      <button type="button" class="btn small danger" data-subject="${escapeHtml(g.subject_id)}">移除</button>
+    </div>`;
+  }).join('');
+  container.querySelectorAll('button[data-subject]').forEach((btn) => {
+    btn.addEventListener('click', () => removeGrant(kind, btn.dataset.subject));
+  });
+}
+
+function permissionsBasePath() {
+  if (permissionsTarget.kind === 'folder') {
+    return `/v1/admin/folders/${encodeURIComponent(permissionsTarget.id)}`;
+  }
+  return `/v1/admin/collections/${encodeURIComponent(permissionsTarget.system)}/${encodeURIComponent(permissionsTarget.collectionKey)}`;
+}
+
+function describeEffectiveScope(data) {
+  if (data.visibility_scope !== 'inherit') return '';
+  const effective = data.effective || {};
+  const scopeText = effective.scope === 'restricted' ? '限定部門' : '全公司可見';
+  const departments = effective.departments && effective.departments.length ? `（${effective.departments.join('、')}）` : '';
+  if (!effective.source_folder) {
+    return `目前沒有可沿用的資料夾設定，視同「${scopeText}」。`;
+  }
+  return `目前實際生效：沿用「${effective.source_folder}」→ ${scopeText}${departments}`;
+}
+
+function setPermissionsModalMode(kind) {
+  const isFolder = kind === 'folder';
+  document.getElementById('permissions-modal-title').textContent = isFolder ? '資料夾權限' : '權限管理';
+  document.getElementById('permissions-scope-desc').textContent = isFolder
+    ? '設定這個資料夾（以及底下「沿用資料夾」的知識庫與子資料夾）開放給誰。'
+    : '設定這個知識庫預設開放給全公司、僅限指定部門，或沿用所屬資料夾。';
+  document.getElementById('permissions-inherit-title').textContent = isFolder ? '沿用上層資料夾' : '沿用資料夾';
+  document.getElementById('permissions-inherit-desc').textContent = isFolder
+    ? '跟著上一層資料夾的可見範圍（最上層視同全公司）'
+    : '跟著所屬資料夾的可見範圍與部門授權';
+  document.getElementById('permissions-edit-title').textContent = isFolder ? '維護權限' : '編輯權限';
+  document.getElementById('permissions-edit-desc').textContent = isFolder
+    ? '授權個別人員維護這個資料夾底下整棵子樹的知識內容；也可在下方一次授權整個部門。不含權限管理。'
+    : '允許特定人員維護內容；此權限不會將人員提升為全域管理者。';
+}
+
+// 對系統開放：每個可接入的系統一個開關。開關是即時生效（不用另外按儲存）。
+const CLIENT_SYSTEM_LABELS = {'meeting-system': '會議系統', 'todo': '管理部 TODO', 'pii-system': '去識別化系統'};
+
+function clientSystemLabel(name) {
+  return CLIENT_SYSTEM_LABELS[name] || name;
+}
+
+function renderClientSwitches(data) {
+  const container = document.getElementById('permissions-clients-list');
+  const granted = new Set((data.clients || []).map((item) => item.client_system));
+  const systems = [...(data.available_systems || [])];
+  // 已經開放、但已不在可接入清單裡的系統也要列出來，才有辦法關掉
+  granted.forEach((name) => {
+    if (!systems.some((item) => item.client_system === name)) systems.push({ client_system: name, connected: false });
+  });
+  if (!systems.length) {
+    container.innerHTML = '<p class="grant-empty">目前沒有可以接入的系統。</p>';
+    return;
+  }
+  container.innerHTML = systems.map((item) => {
+    const badge = item.connected
+      ? '<span class="badge ready">已接上 RAG</span>'
+      : '<span class="badge failed" title="這個系統還沒有設定 RAG 金鑰，開放了也暫時查不到">尚未接上</span>';
+    return `<div class="grant-row">
+      <span class="grant-user"><span class="grant-user-name">${escapeHtml(clientSystemLabel(item.client_system))}</span>${badge}</span>
+      <label class="client-switch"><input type="checkbox" data-client="${escapeHtml(item.client_system)}" ${granted.has(item.client_system) ? 'checked' : ''}>開放</label>
+    </div>`;
+  }).join('');
+  container.querySelectorAll('input[data-client]').forEach((box) => {
+    box.addEventListener('change', () => toggleClientSystem(box));
+  });
+}
+
+async function refreshClientSwitches() {
+  const container = document.getElementById('permissions-clients-list');
+  try {
+    renderClientSwitches(await apiRequest(`${permissionsBasePath()}/clients`));
+  } catch (err) {
+    container.innerHTML = `<p class="grant-empty">載入失敗：${escapeHtml(err.message)}</p>`;
+  }
+}
+
+async function toggleClientSystem(box) {
+  const statusLine = document.getElementById('permissions-grants-status');
+  const name = box.dataset.client;
+  const wantOpen = box.checked;
+  box.disabled = true;
+  try {
+    if (wantOpen) {
+      await apiRequest(`${permissionsBasePath()}/clients`, { method: 'POST', body: JSON.stringify({ client_system: name }) });
+    } else {
+      await apiRequest(`${permissionsBasePath()}/clients/${encodeURIComponent(name)}`, { method: 'DELETE' });
+    }
+    statusLine.className = 'status-line ok';
+    statusLine.textContent = wantOpen ? `已對「${clientSystemLabel(name)}」開放` : `已對「${clientSystemLabel(name)}」關閉`;
+  } catch (err) {
+    box.checked = !wantOpen;
+    statusLine.className = 'status-line error';
+    statusLine.textContent = `失敗：${err.message}`;
+  } finally {
+    box.disabled = false;
+  }
+}
+
+async function refreshPermissionsModal() {
+  const isFolder = permissionsTarget.kind === 'folder';
+  const [permissionsData, directory] = await Promise.all([
+    apiRequest(`${permissionsBasePath()}/permissions`),
+    loadDirectoryUsers(),
+  ]);
+  document.querySelector(`input[name="permissions-visibility-scope"][value="${permissionsData.visibility_scope}"]`).checked = true;
+  document.getElementById('permissions-department-field').style.display = permissionsData.visibility_scope === 'restricted' ? '' : 'none';
+  renderDepartmentChecklist(directory.department_tree || directory.departments, permissionsData.departments);
+  document.getElementById('permissions-effective-hint').textContent = describeEffectiveScope(permissionsData);
+  document.getElementById('permissions-section-view').style.display = isFolder ? 'none' : '';
+  document.getElementById('permissions-section-edit').style.display = '';
+  // 對系統開放只設在知識庫上（資料夾不設）
+  document.getElementById('permissions-section-clients').style.display = isFolder ? 'none' : '';
+  if (!isFolder) await refreshClientSwitches();
+  document.getElementById('permissions-edit-departments-field').style.display = isFolder ? '' : 'none';
+  renderGrantsList('permissions-edit-grants-list', permissionsData.edit_grants, 'edit');
+  populateUserPicker('permissions-edit-grant-user-picker', directory.users);
+  if (isFolder) {
+    renderDepartmentChecklist(
+      directory.department_tree || directory.departments, permissionsData.edit_departments || [],
+      'permissions-edit-department-checklist',
+    );
+  } else {
+    renderGrantsList('permissions-view-grants-list', permissionsData.view_grants, 'view');
+    populateUserPicker('permissions-view-grant-user-picker', directory.users);
+  }
+}
+
+async function showPermissionsModal(subtitle) {
+  document.getElementById('permissions-modal-subtitle').textContent = subtitle;
+  document.getElementById('permissions-visibility-status').textContent = '';
+  document.getElementById('permissions-grants-status').textContent = '';
+  document.getElementById('permissions-overlay').style.display = 'flex';
+  try {
+    await refreshPermissionsModal();
+  } catch (err) {
+    document.getElementById('permissions-visibility-status').className = 'status-line error';
+    document.getElementById('permissions-visibility-status').textContent = `載入失敗：${err.message}`;
+  }
+}
+
+async function openPermissionsModal(system, collectionKey) {
+  permissionsTarget = { kind: 'collection', system, collectionKey };
+  setPermissionsModalMode('collection');
+  await showPermissionsModal(`${system} / ${collectionKey}`);
+}
+
+async function openFolderPermissionsModal(folder) {
+  permissionsTarget = { kind: 'folder', id: folder.id, name: folder.name };
+  setPermissionsModalMode('folder');
+  await showPermissionsModal(folder.path.join(' › '));
+}
+
+document.querySelectorAll('input[name="permissions-visibility-scope"]').forEach((el) => {
+  el.addEventListener('change', () => {
+    if (!el.checked) return;
+    document.getElementById('permissions-department-field').style.display = el.value === 'restricted' ? '' : 'none';
+  });
+});
+
+document.getElementById('permissions-save-visibility-btn').addEventListener('click', async () => {
+  const statusLine = document.getElementById('permissions-visibility-status');
+  const visibilityScope = document.querySelector('input[name="permissions-visibility-scope"]:checked').value;
+  statusLine.className = 'status-line';
+  statusLine.textContent = '儲存中…';
+  try {
+    await apiRequest(`${permissionsBasePath()}/permissions`, {
+      method: 'PUT',
+      body: JSON.stringify({ visibility_scope: visibilityScope, departments: visibilityScope === 'restricted' ? selectedDepartments() : [] }),
+    });
+    statusLine.className = 'status-line ok';
+    statusLine.textContent = '已儲存';
+    await refreshPermissionsModal();
+    loadCollections();
+  } catch (err) {
+    statusLine.className = 'status-line error';
+    statusLine.textContent = `失敗：${err.message}`;
+  }
+});
+
+async function removeGrant(kind, subjectId) {
+  const statusLine = document.getElementById('permissions-grants-status');
+  try {
+    const path = kind === 'view' ? 'view-grants' : 'edit-grants';
+    await apiRequest(`${permissionsBasePath()}/${path}/${encodeURIComponent(subjectId)}`, { method: 'DELETE' });
+    await refreshPermissionsModal();
+    loadCollections();
+  } catch (err) {
+    statusLine.className = 'status-line error';
+    statusLine.textContent = `移除失敗：${err.message}`;
+  }
+}
+
+document.getElementById('permissions-add-view-grant-btn').addEventListener('click', async () => {
+  const statusLine = document.getElementById('permissions-grants-status');
+  const subjectId = document.getElementById('permissions-view-grant-user').value;
+  const grantType = document.getElementById('permissions-view-grant-type').value;
+  if (!subjectId) {
+    statusLine.className = 'status-line error';
+    statusLine.textContent = '請先從搜尋結果選擇觀看授權人員';
+    document.getElementById('permissions-view-grant-user-search').focus();
+    return;
+  }
+  try {
+    const { system, collectionKey } = permissionsTarget;
+    await apiRequest(`/v1/admin/collections/${encodeURIComponent(system)}/${encodeURIComponent(collectionKey)}/view-grants`, {
+      method: 'POST', body: JSON.stringify({ subject_id: subjectId, grant_type: grantType }),
+    });
+    statusLine.className = 'status-line ok';
+    statusLine.textContent = '已新增';
+    await refreshPermissionsModal();
+    loadCollections();
+  } catch (err) {
+    statusLine.className = 'status-line error';
+    statusLine.textContent = `失敗：${err.message}`;
+  }
+});
+
+document.getElementById('permissions-add-edit-grant-btn').addEventListener('click', async () => {
+  const statusLine = document.getElementById('permissions-grants-status');
+  const subjectId = document.getElementById('permissions-edit-grant-user').value;
+  if (!subjectId) {
+    statusLine.className = 'status-line error';
+    statusLine.textContent = '請先從搜尋結果選擇編輯授權人員';
+    document.getElementById('permissions-edit-grant-user-search').focus();
+    return;
+  }
+  try {
+    await apiRequest(`${permissionsBasePath()}/edit-grants`, {
+      method: 'POST', body: JSON.stringify({ subject_id: subjectId }),
+    });
+    statusLine.className = 'status-line ok';
+    statusLine.textContent = permissionsTarget.kind === 'folder'
+      ? '已新增（維護權不含觀看權；對方仍須看得到該知識庫才能編輯）'
+      : '已新增（若原本看不到此知識庫，已一併開放觀看）';
+    await refreshPermissionsModal();
+    loadCollections();
+  } catch (err) {
+    statusLine.className = 'status-line error';
+    statusLine.textContent = `失敗：${err.message}`;
+  }
+});
+
+document.getElementById('permissions-save-edit-departments-btn').addEventListener('click', async () => {
+  const statusLine = document.getElementById('permissions-edit-departments-status');
+  statusLine.className = 'status-line';
+  statusLine.textContent = '儲存中…';
+  try {
+    await apiRequest(`${permissionsBasePath()}/edit-departments`, {
+      method: 'PUT',
+      body: JSON.stringify({ departments: selectedDepartments('permissions-edit-department-checklist') }),
+    });
+    statusLine.className = 'status-line ok';
+    statusLine.textContent = '已儲存';
+    loadCollections();
+  } catch (err) {
+    statusLine.className = 'status-line error';
+    statusLine.textContent = `失敗：${err.message}`;
+  }
+});
+
+document.getElementById('permissions-close-btn').addEventListener('click', () => {
+  document.getElementById('permissions-overlay').style.display = 'none';
+  directoryCache = null;
+});
+
+document.getElementById('new-collection-btn').addEventListener('click', () => {
+  document.getElementById('collection-form').reset();
+  const preselected = folderState.selected && folderState.selected !== '__none__' ? folderState.selected : '';
+  document.getElementById('collection-folder-select').innerHTML = folderOptionsHtml(preselected);
+  document.getElementById('collection-form-status').textContent = '';
+  document.getElementById('collection-form-status').className = 'status-line';
+  document.getElementById('collection-form-overlay').style.display = 'flex';
+});
+document.getElementById('collection-cancel-btn').addEventListener('click', () => {
+  document.getElementById('collection-form-overlay').style.display = 'none';
+});
+document.getElementById('collection-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const statusLine = document.getElementById('collection-form-status');
+  const submitBtn = document.getElementById('collection-submit-btn');
+  const collectionKey = e.target.collection_key.value.trim();
+  const folderId = e.target.folder_id.value || null;
+  submitBtn.disabled = true;
+  statusLine.className = 'status-line';
+  statusLine.textContent = '建立中…';
+  try {
+    await apiRequest('/v1/admin/collections', {method: 'POST', body: JSON.stringify({collection_key: collectionKey, folder_id: folderId})});
+    document.getElementById('collection-form-overlay').style.display = 'none';
+    loadCollections();
+  } catch (err) {
+    statusLine.className = 'status-line error';
+    statusLine.textContent = `失敗：${err.message}`;
+  } finally {
+    submitBtn.disabled = false;
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 知識樹：資料夾的新增／改名／移動／刪除／權限，以及知識庫的移動。只有
+// is_admin 會看到操作按鈕，伺服器端一樣會擋下非管理者。
+// ---------------------------------------------------------------------------
+
+let folderFormMode = 'create';
+let moveCollectionTarget = null;
+
+function setFolderStatus(text, kind = '') {
+  const line = document.getElementById('folder-status');
+  line.className = `status-line ${kind}`.trim();
+  line.textContent = text;
+}
+
+async function openFolderForm(mode) {
+  folderFormMode = mode;
+  const selected = folderState.selected && folderState.selected !== '__none__' ? folderById(folderState.selected) : null;
+  const editing = mode === 'edit' ? selected : null;
+  if (mode === 'edit' && !editing) return;
+
+  document.getElementById('folder-modal-title').textContent = editing ? '改名／移動資料夾' : '新增資料夾';
+  document.getElementById('folder-owner-select').closest('.field').style.display = isAdmin ? '' : 'none';
+  const form = document.getElementById('folder-form');
+  form.reset();
+  form.name.value = editing ? editing.name : '';
+  const parentId = editing ? editing.parent_id : (selected ? selected.id : '');
+  document.getElementById('folder-parent-select').innerHTML = folderOptionsHtml(parentId || '', {
+    noneLabel: '（最上層）', excludeId: editing ? editing.id : null,
+  });
+  const ownerSelect = document.getElementById('folder-owner-select');
+  const currentOwner = editing ? (editing.owner_department || '') : '';
+  ownerSelect.innerHTML = `<option value="">（不指定）</option>${currentOwner ? `<option value="${escapeHtml(currentOwner)}" selected>${escapeHtml(currentOwner)}</option>` : ''}`;
+  document.getElementById('folder-form-status').textContent = '';
+  document.getElementById('folder-form-status').className = 'status-line';
+  document.getElementById('folder-form-overlay').style.display = 'flex';
+  try {
+    const directory = await loadDirectoryUsers();
+    const departments = directory.department_tree || directory.departments.map((name) => ({ name, depth: 0 }));
+    ownerSelect.innerHTML = '<option value="">（不指定）</option>' + departments.map((d) => {
+      const name = typeof d === 'string' ? d : d.name;
+      const depth = typeof d === 'string' ? 0 : (d.depth || 0);
+      return `<option value="${escapeHtml(name)}"${name === currentOwner ? ' selected' : ''}>${'　'.repeat(depth)}${escapeHtml(name)}</option>`;
+    }).join('');
+  } catch (_) { /* 取不到部門清單時維持目前的選項即可 */ }
+}
+
+document.getElementById('folder-new-btn').addEventListener('click', () => openFolderForm('create'));
+document.getElementById('folder-edit-btn').addEventListener('click', () => openFolderForm('edit'));
+document.getElementById('folder-form-cancel-btn').addEventListener('click', () => {
+  document.getElementById('folder-form-overlay').style.display = 'none';
+});
+
+document.getElementById('folder-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const statusLine = document.getElementById('folder-form-status');
+  const submitBtn = document.getElementById('folder-form-submit-btn');
+  const payload = {
+    name: e.target.name.value.trim(),
+    parent_id: e.target.parent_id.value || null,
+    owner_department: e.target.owner_department.value || null,
+  };
+  submitBtn.disabled = true;
+  statusLine.className = 'status-line';
+  statusLine.textContent = '儲存中…';
+  try {
+    if (folderFormMode === 'edit') {
+      await apiRequest(`/v1/admin/folders/${encodeURIComponent(folderState.selected)}`, { method: 'PATCH', body: JSON.stringify(payload) });
+    } else {
+      const created = await apiRequest('/v1/admin/folders', { method: 'POST', body: JSON.stringify(payload) });
+      folderState.selected = created.id;
+    }
+    document.getElementById('folder-form-overlay').style.display = 'none';
+    setFolderStatus('');
+    loadCollections();
+  } catch (err) {
+    statusLine.className = 'status-line error';
+    statusLine.textContent = `失敗：${err.message}`;
+  } finally {
+    submitBtn.disabled = false;
+  }
+});
+
+document.getElementById('folder-permissions-btn').addEventListener('click', () => {
+  const folder = folderById(folderState.selected);
+  if (folder) openFolderPermissionsModal(folder);
+});
+
+document.getElementById('folder-delete-btn').addEventListener('click', async () => {
+  const folder = folderById(folderState.selected);
+  if (!folder || !confirm(`確定要刪除資料夾「${folder.name}」嗎？資料夾必須是空的才能刪除。`)) return;
+  try {
+    await apiRequest(`/v1/admin/folders/${encodeURIComponent(folder.id)}`, { method: 'DELETE' });
+    folderState.selected = null;
+    setFolderStatus('已刪除資料夾', 'ok');
+    loadCollections();
+  } catch (err) {
+    setFolderStatus(`刪除失敗：${err.message}`, 'error');
+  }
+});
+
+document.getElementById('folder-from-departments-btn').addEventListener('click', async () => {
+  if (!confirm('依中央帳號系統的部門架構建立部門資料夾？\n每個部門會建立一個「限定該部門（含下屬部門）」的資料夾；已經存在的資料夾不會被改動。')) return;
+  const grantEdit = confirm('要同時讓各部門（含下屬部門）的成員可以維護自己部門資料夾底下的知識嗎？\n按「確定」＝一併授予維護權；按「取消」＝只建立資料夾，之後再逐一授權。');
+  setFolderStatus('建立中…');
+  try {
+    const result = await apiRequest('/v1/admin/folders/from-departments', { method: 'POST', body: JSON.stringify({ grant_edit: grantEdit }) });
+    setFolderStatus(`已建立 ${result.created} 個部門資料夾，略過 ${result.skipped} 個已存在的。`, 'ok');
+    loadCollections();
+  } catch (err) {
+    setFolderStatus(`失敗：${err.message}`, 'error');
+  }
+});
+
+function openMoveCollection(c) {
+  moveCollectionTarget = c;
+  document.getElementById('collection-folder-desc').textContent = `${c.system} / ${c.collection_key}`;
+  document.getElementById('collection-folder-move-select').innerHTML = folderOptionsHtml(c.folder_id || '');
+  document.getElementById('collection-folder-status').textContent = '';
+  document.getElementById('collection-folder-status').className = 'status-line';
+  document.getElementById('collection-folder-overlay').style.display = 'flex';
+}
+
+document.getElementById('collection-folder-cancel-btn').addEventListener('click', () => {
+  document.getElementById('collection-folder-overlay').style.display = 'none';
+});
+
+document.getElementById('collection-folder-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const statusLine = document.getElementById('collection-folder-status');
+  const c = moveCollectionTarget;
+  if (!c) return;
+  statusLine.className = 'status-line';
+  statusLine.textContent = '移動中…';
+  try {
+    await apiRequest(
+      `/v1/admin/collections/${encodeURIComponent(c.system)}/${encodeURIComponent(c.collection_key)}/folder`,
+      { method: 'PUT', body: JSON.stringify({ folder_id: e.target.folder_id.value || null }) },
+    );
+    document.getElementById('collection-folder-overlay').style.display = 'none';
+    loadCollections();
+  } catch (err) {
+    statusLine.className = 'status-line error';
+    statusLine.textContent = `失敗：${err.message}`;
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 從檔案匯入：每個檔案先送到 /v1/admin/documents/extract 轉成文字（不寫入）。
+// 只選一個檔案 → 帶入「新增知識」表單讓你確認、修改後再儲存；選多個檔案 →
+// 列出每個檔案的讀取結果，勾選後一次匯入（整批只建立一次索引）。
+// ---------------------------------------------------------------------------
+
+let importResults = [];
+
+function setImportStatus(text, kind = '') {
+  const line = document.getElementById('import-status');
+  line.className = `status-line ${kind}`.trim();
+  line.textContent = text;
+}
+
+function renderImportRows() {
+  const tbody = document.getElementById('import-rows');
+  tbody.innerHTML = importResults.map((item, index) => {
+    let result;
+    if (item.state === 'pending') result = '<span class="empty">等待中…</span>';
+    else if (item.state === 'working') result = '處理中…';
+    else if (item.state === 'error') result = `<span style="color:var(--danger)">${escapeHtml(item.error)}</span>`;
+    else {
+      const pages = item.pages ? `${item.pages} 頁，` : '';
+      const warn = item.warnings.length ? `<div class="folder-path-cell">${item.warnings.map(escapeHtml).join('<br>')}</div>` : '';
+      const cut = item.segmentCount
+        ? `<div class="folder-path-cell">將切成 ${item.segmentCount} 筆條目，例如「${escapeHtml(item.segmentExample)}」</div>` : '';
+      result = `<span style="color:var(--success)">已讀取（${pages}${item.characters.toLocaleString()} 字）</span>${cut}${warn}`;
+    }
+    const checkbox = item.state === 'done'
+      ? `<input type="checkbox" data-index="${index}" ${item.selected ? 'checked' : ''}>` : '';
+    return `<tr><td>${checkbox}</td><td>${escapeHtml(item.filename)}</td><td>${result}</td></tr>`;
+  }).join('');
+  tbody.querySelectorAll('input[type="checkbox"]').forEach((box) => {
+    box.addEventListener('change', () => {
+      importResults[Number(box.dataset.index)].selected = box.checked;
+      updateImportConfirm();
+    });
+  });
+}
+
+function updateImportConfirm() {
+  const picked = importResults.filter((item) => item.state === 'done' && item.selected);
+  const chosen = picked.length;
+  const button = document.getElementById('import-confirm-btn');
+  button.disabled = chosen === 0;
+  // 來源系統是正本的知識庫：同時顯示會寫入幾筆條目
+  const entries = picked.reduce((sum, item) => sum + (item.segmentCount || 0), 0);
+  button.textContent = chosen ? (entries ? `匯入 ${chosen} 份（共 ${entries} 筆條目）` : `匯入 ${chosen} 份`) : '匯入選取的檔案';
+}
+
+const collectionApi = () => `/v1/admin/collections/${encodeURIComponent(current.system)}/${encodeURIComponent(current.collectionKey)}`;
+
+function readKnowledgeFile(file, signal) {
+  return apiRequest(
+    `/v1/admin/documents/extract?filename=${encodeURIComponent(file.name)}`,
+    { method: 'POST', body: file, headers: { 'Content-Type': 'application/octet-stream' }, signal },
+  );
+}
+
+async function extractFile(item) {
+  item.state = 'working';
+  renderImportRows();
+  try {
+    const result = await readKnowledgeFile(item.file);
+    Object.assign(item, {
+      state: 'done', selected: true, title: result.title, text: result.text, pages: result.pages,
+      characters: result.characters, warnings: result.warnings || [],
+    });
+    if (current.writeMode === 'proxied') {
+      // 來源系統是正本的知識庫：先算出這個檔案會切成幾筆條目（跟實際寫入同一個切法）
+      const preview = await apiRequest(`${collectionApi()}/documents/preview`, {
+        method: 'POST', body: JSON.stringify({ documents: [{ title: result.title, body: result.text }] }),
+      });
+      const segments = preview.documents[0].segments;
+      Object.assign(item, { segmentCount: segments.length, segmentExample: segments[0].term, segmentCategory: preview.category });
+    }
+  } catch (err) {
+    Object.assign(item, { state: 'error', error: err.message });
+  }
+  renderImportRows();
+}
+
+document.getElementById('import-btn').addEventListener('click', () => {
+  document.getElementById('import-file-input').click();
+});
+document.getElementById('form-upload-btn').addEventListener('click', () => {
+  if (!current?.canUpload) return;
+  document.getElementById(formMode === 'edit' ? 'edit-file-input' : 'import-file-input').click();
+});
+
+document.getElementById('edit-file-input').addEventListener('change', async (event) => {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file || formMode !== 'edit' || !current?.canUpload || editFileRead) return;
+
+  const form = document.getElementById('knowledge-form');
+  const field = current.writeMode === 'native' ? form.body : form.definition;
+  const statusLine = document.getElementById('form-status');
+  const uploadBtn = document.getElementById('form-upload-btn');
+  const submitBtn = document.getElementById('submit-btn');
+  if (submitBtn.disabled) return;
+  const singleEntry = current.writeMode === 'proxied';
+  const controller = new AbortController();
+  editFileRead = controller;
+  uploadBtn.disabled = true;
+  submitBtn.disabled = true;
+  statusLine.className = 'status-line';
+  statusLine.textContent = '正在讀取檔案…';
+  try {
+    const result = await readKnowledgeFile(file, controller.signal);
+    if (controller.signal.aborted) return;
+    const addedText = result.text.trim();
+    const updated = [field.value.trimEnd(), addedText].filter(Boolean).join('\n\n');
+    // 同步詞條只有一個向量，採用檔案分段的同一份長度設定。
+    if (singleEntry && Array.from(updated).length > result.segment_max_chars) {
+      throw new Error(`追加後超過單筆 ${result.segment_max_chars} 字。可使用「從檔案匯入」分段新增。`);
+    }
+    field.value = updated;
+    statusLine.textContent = [`已追加「${file.name}」的文字，請確認後儲存。`, ...(result.warnings || [])].join(' ');
+  } catch (err) {
+    if (controller.signal.aborted) return;
+    statusLine.className = 'status-line error';
+    statusLine.textContent = err.message;
+  } finally {
+    if (editFileRead === controller) {
+      editFileRead = null;
+      uploadBtn.disabled = false;
+      submitBtn.disabled = false;
+    }
+  }
+});
+
+document.getElementById('import-file-input').addEventListener('change', async (event) => {
+  const files = Array.from(event.target.files || []);
+  event.target.value = '';
+  if (!files.length) return;
+  if (files.length > 50) {
+    alert('一次最多選 50 個檔案。');
+    return;
+  }
+
+  // 從「新增知識」視窗選檔案時，先收起表單；單一檔案成功後會帶著內容重新打開。
+  document.getElementById('form-overlay').style.display = 'none';
+  importResults = files.map((file) => ({ file, filename: file.name, state: 'pending', selected: false, warnings: [] }));
+  setImportStatus('');
+  updateImportConfirm();
+  renderImportRows();
+  document.getElementById('import-overlay').style.display = 'flex';
+
+  for (const item of importResults) {
+    await extractFile(item);
+  }
+  updateImportConfirm();
+
+  const ok = importResults.filter((item) => item.state === 'done');
+  if (files.length === 1 && ok.length === 1 && current.writeMode === 'native') {
+    // 單一檔案（RAG 內自建的知識庫）：帶入表單，讓使用者確認標題與內容後再儲存。
+    // 來源系統是正本的知識庫不走這裡：整份文件放不進一筆詞條，改成列出會切成幾筆、確認後一次寫入。
+    document.getElementById('import-overlay').style.display = 'none';
+    const item = ok[0];
+    openForm('create', null);
+    const form = document.getElementById('knowledge-form');
+    form.title.value = item.title;
+    form.body.value = item.text;
+    pendingSourceFile = item.filename;
+    const note = [`已從「${item.filename}」讀取 ${item.characters.toLocaleString()} 字，請確認標題與內容後儲存。`, ...item.warnings].join(' ');
+    document.getElementById('form-status').className = 'status-line';
+    document.getElementById('form-status').textContent = note;
+    return;
+  }
+  const failed = importResults.length - ok.length;
+  const categoryLabel = ok.length && ok[0].segmentCategory ? (CATEGORY_LABELS[ok[0].segmentCategory] || ok[0].segmentCategory) : '';
+  const cutNote = categoryLabel ? `每份會依標題與段落切成數筆條目，分類「${categoryLabel}」，` : '';
+  setImportStatus(
+    ok.length ? `讀取完成：${ok.length} 份成功${failed ? `、${failed} 份失敗` : ''}，${cutNote}勾選要匯入的檔案後按「匯入」。` : '沒有任何檔案可以匯入。',
+    ok.length ? 'ok' : 'error',
+  );
+});
+
+document.getElementById('import-cancel-btn').addEventListener('click', () => {
+  document.getElementById('import-overlay').style.display = 'none';
+});
+
+document.getElementById('import-confirm-btn').addEventListener('click', async () => {
+  const chosen = importResults.filter((item) => item.state === 'done' && item.selected);
+  if (!chosen.length) return;
+  const collection = current;
+  const button = document.getElementById('import-confirm-btn');
+  button.disabled = true;
+  setImportStatus('匯入中…');
+  try {
+    const base = `${collectionApi()}/documents/bulk`;
+    const result = await apiRequest(base, {
+      method: 'POST',
+      body: JSON.stringify({ documents: chosen.map((item) => ({ title: item.title, body: item.text, source_file: item.filename })) }),
+    });
+    setImportStatus('已送出，等待索引完成…');
+    const indexState = await waitForGeneration(result.generation, 180000, (text) => setImportStatus(text));
+    const unit = current.writeMode === 'proxied' ? '筆條目' : '份知識';
+    if (indexState === 'ready') {
+      setImportStatus(`已匯入 ${result.created} ${unit}`, 'ok');
+    } else if (indexState === 'failed') {
+      setImportStatus('內容已送出，向量索引更新失敗。', 'error');
+    } else {
+      setImportStatus(result.generation == null ? result.message : '已送出、索引同步中，稍後重新整理即可看到最新內容');
+      if (result.generation == null && current === collection) showDocumentWriteStatus(result.message);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    document.getElementById('import-overlay').style.display = 'none';
+    loadDocuments();
+  } catch (err) {
+    setImportStatus(`失敗：${err.message}`, 'error');
+    updateImportConfirm();
+  }
+});
+
+function filterTableRows(inputId, tableSelector) {
+  const query = document.getElementById(inputId).value.trim().toLocaleLowerCase();
+  document.querySelectorAll(`${tableSelector} tbody tr[data-search]`).forEach((row) => {
+    row.hidden = query !== '' && !row.dataset.search.includes(query);
+  });
+}
+
+document.getElementById('collection-search').addEventListener('input', () => {
+  filterTableRows('collection-search', '#collections-table');
+});
+document.getElementById('document-search').addEventListener('input', () => {
+  filterTableRows('document-search', '#documents-table');
+});
+
+const mobileMenu = document.getElementById('mobile-menu');
+mobileMenu.addEventListener('click', () => {
+  const isOpen = document.body.classList.toggle('menu-open');
+  mobileMenu.setAttribute('aria-expanded', String(isOpen));
+});
+document.querySelectorAll('.nav-item').forEach((item) => item.addEventListener('click', () => {
+  document.body.classList.remove('menu-open');
+  mobileMenu.setAttribute('aria-expanded', 'false');
+  if (item.dataset.section) showCollectionOverview(item.dataset.section, false);
+}));
+
+document.querySelectorAll('.overlay').forEach((overlay) => {
+  overlay.addEventListener('click', (event) => {
+    if (event.target !== overlay) return;
+    if (overlay.id === 'form-overlay') {
+      if (!document.getElementById('cancel-btn').disabled) closeForm();
+      return;
+    }
+    overlay.style.display = 'none';
+  });
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  if (!document.getElementById('cancel-btn').disabled) closeForm();
+  document.getElementById('collection-form-overlay').style.display = 'none';
+  document.getElementById('permissions-overlay').style.display = 'none';
+  document.getElementById('folder-form-overlay').style.display = 'none';
+  document.getElementById('collection-folder-overlay').style.display = 'none';
+  document.getElementById('import-overlay').style.display = 'none';
+  document.body.classList.remove('menu-open');
+  mobileMenu.setAttribute('aria-expanded', 'false');
+});
+
+loadCollections();
+</script>
+</body>
+</html>

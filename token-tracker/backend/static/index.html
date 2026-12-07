@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>額度監控｜AI 工具間</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/css/tokens.css">
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>額度監控</span></div>
+    <div class="topbar-right">
+      <span id="who" class="who"></span>
+      <a class="link" href="/portal">返回工具間</a>
+      <a class="link" href="/logout">登出</a>
+    </div>
+  </div>
+  <nav id="tabs" class="tabs" aria-label="功能"></nav>
+</header>
+<main id="view" class="page" tabindex="-1"></main>
+<dialog id="dialog" class="dialog"></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="tropical" data-density="comfortable" data-sidebar="expanded">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>行銷課專案管理平台</title>
+  <meta name="description" content="行銷課用於追蹤專案、任務、進度與負責人的管理平台。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23131a2a'/%3E%3Cpath d='M16 18h32v9H25v7h19v9H25v7h23' fill='none' stroke='%23d9ff57' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <script src="/static/js/theme-boot.js"></script>
+  <link rel="stylesheet" href="/static/css/tokens.css" />
+  <link rel="stylesheet" href="/static/css/shell.css" />
+  <link rel="stylesheet" href="/static/css/components.css" />
+  <link rel="stylesheet" href="/static/css/pages.css" />
+</head>
+<body>
+  <a class="skip-link" href="#view">跳到主要內容</a>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="side-top">
+        <a class="brand" href="#/home" aria-label="回到工作台"><span class="brand-mark">M</span><span class="brand-text">MARK / DESIGN</span></a>
+        <button type="button" class="icon-btn side-toggle" data-act="toggle-sidebar" aria-label="收合或展開側欄" title="收合或展開側欄（[）"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
+      </div>
+      <nav class="side-nav" id="sideNav" aria-label="主要導覽"></nav>
+      <div class="side-bottom" id="sideBottom"></div>
+    </aside>
+    <div class="main-col">
+      <header class="topbar">
+        <h1 id="pageTitle">工作台</h1>
+        <button type="button" class="search-trigger" data-act="palette" aria-label="搜尋或輸入指令（Ctrl+K 或 ⌘K）"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>搜尋任務、專案、成員，或輸入指令…</span><kbd id="paletteKbd">Ctrl K</kbd></button>
+        <div class="topbar-right">
+          <span class="save-state" id="saveState" role="status" aria-live="polite"></span>
+          <button type="button" class="btn primary" id="addBtn" data-act="add-menu" aria-haspopup="menu" hidden>＋ 新增</button>
+        </div>
+      </header>
+      <main id="view" class="view" tabindex="-1"></main>
+    </div>
+  </div>
+  <nav class="tabbar" id="tabbar" aria-label="主要導覽（手機）"></nav>
+
+  <dialog id="confirmDialog" class="dlg"><div class="modal-head"><h2 id="confirmTitle">請確認</h2><button class="close" id="confirmClose" type="button" aria-label="關閉">×</button></div><div class="modal-body"><p id="confirmMessage" class="confirm-message"></p><div class="modal-actions"><button class="btn" id="confirmCancel" type="button">取消</button><button class="btn primary danger" id="confirmOk" type="button">確認</button></div></div></dialog>
+  <dialog id="conflictDialog" class="dlg"><div class="modal-head"><div><h2>有人在你之後修改了資料</h2><div class="panel-sub">你的修改還沒有儲存，請決定要怎麼處理</div></div></div><div class="modal-body"><div id="conflictList"></div><p class="conflict-help"><b>放棄我的修改</b>：畫面會更新成別人儲存的內容。<b>用我的版本覆蓋</b>：以你的內容為準；別人的修改仍會留在操作紀錄裡。</p><div class="modal-actions"><button class="btn" id="conflictReload" type="button">放棄我的修改，載入最新內容</button><button class="btn primary" id="conflictOverwrite" type="button">用我的版本覆蓋</button></div></div></dialog>
+  <dialog id="memberDialog" class="dlg"><form method="dialog" id="memberForm"><div class="modal-head"><h2 id="memberDialogTitle">新增成員</h2><button class="close" value="cancel" formnovalidate aria-label="關閉">×</button></div><div class="modal-body"><div class="form-grid">
+    <div class="field"><label>姓名</label><input name="fullName" maxlength="40" autocomplete="off" placeholder="例如：王小明" /></div>
+    <div class="field"><label>綽號</label><input name="nickname" maxlength="40" autocomplete="off" placeholder="例如：小明" /></div>
+    <div class="field span-2"><label>公司帳號（工號，用來登入與收提醒）</label><input name="username" required list="iamUsers" autocomplete="off" maxlength="100" placeholder="輸入或挑選公司帳號" /></div>
+    <div class="field span-2"><label>技能（可複選；任務只能指派給有該技能的成員）</label><div class="skill-picker" id="memberSkills"></div></div>
+  </div><div class="field-hint" id="memberNameHint"></div><div class="modal-actions"><button class="btn" value="cancel" formnovalidate>取消</button><button class="btn primary" value="default" id="memberSubmit">儲存</button></div></div></form></dialog>
+  <dialog id="responsibilityDialog" class="dlg"><form method="dialog" id="responsibilityForm"><div class="modal-head"><h2 id="responsibilityDialogTitle">編輯工作配置</h2><button class="close" value="cancel" formnovalidate aria-label="關閉">×</button></div><div class="modal-body"><div class="form-grid" id="responsibilityIdentity" hidden><div class="field"><label>姓名</label><input id="profileName" list="memberNames" maxlength="40" placeholder="與成員主檔相同的名稱（綽號優先）"></div><div class="field"><label>職務</label><input id="profileRole" maxlength="60" placeholder="例如：2D設計"></div><div class="field"><label>代表色</label><input id="profileColor" type="color" value="#3157ed"></div></div><datalist id="memberNames"></datalist><div class="field"><label>負責事業體</label><div class="brand-checks" id="responsibilityBrandChecks"></div></div><div class="person-section-title">工作品項與比例</div><div class="allocation-list" id="responsibilityItems"></div><button class="btn small" type="button" id="addResponsibilityItem">＋ 新增品項</button><div class="allocation-preview" id="responsibilityPreview" aria-live="polite"></div><div class="modal-actions"><button class="btn" value="cancel" formnovalidate>取消</button><button class="btn primary" value="default">儲存配置</button></div></div></form></dialog>
+  <dialog id="importDialog" class="dlg"><div class="modal-head"><div><h2>匯入資料備份</h2><div class="panel-sub">會取代目前所有專案、任務、人員與工作配置</div></div><button class="close" id="importClose" aria-label="關閉">×</button></div><div class="modal-body"><div id="importBody"></div><div class="modal-actions"><button class="btn" id="importRecheck" type="button">重新檢查</button><button class="btn primary" id="importConfirm" type="button" disabled>確認匯入（取代現有資料）</button></div></div></dialog>
+
+  <div class="sync-banner" id="syncBanner" role="status" hidden>有人更新了資料。<button class="btn small" id="syncRefresh" type="button">立即更新</button><span>（開著的視窗或還沒儲存的內容不會被自動蓋掉）</span></div>
+  <datalist id="iamUsers"></datalist>
+  <div class="boot-error" id="bootError" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/static/vendor/pptxgen.bundle.js"></script>
+  <script src="/static/js/util.js"></script>
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/state.js"></script>
+  <script src="/static/js/permissions.js"></script>
+  <script src="/static/js/model.js"></script>
+  <script src="/static/js/prefs.js"></script>
+  <script src="/static/js/ui.js"></script>
+  <script src="/static/js/router.js"></script>
+  <script src="/static/js/shell.js"></script>
+  <script src="/static/js/task-parts.js"></script>
+  <script src="/static/js/task-drawer.js"></script>
+  <script src="/static/js/view-home.js"></script>
+  <script src="/static/js/view-tasks.js"></script>
+  <script src="/static/js/project-drawer.js"></script>
+  <script src="/static/js/view-projects.js"></script>
+  <script src="/static/js/view-timeline.js"></script>
+  <script src="/static/js/people.js"></script>
+  <script src="/static/js/view-team.js"></script>
+  <script src="/static/js/view-stars.js"></script>
+  <script src="/static/js/members.js"></script>
+  <script src="/static/js/audit.js"></script>
+  <script src="/static/js/backup.js"></script>
+  <script src="/static/js/reminders.js"></script>
+  <script src="/static/js/view-admin.js"></script>
+  <script src="/static/js/view-settings.js"></script>
+  <script src="/static/js/pptx.js"></script>
+  <script src="/static/js/palette.js"></script>
+  <script src="/static/js/shortcuts.js"></script>
+  <script src="/static/js/conflict.js"></script>
+  <script src="/static/js/sync.js"></script>
+  <script src="/static/js/main.js"></script>
+</body>
+</html>

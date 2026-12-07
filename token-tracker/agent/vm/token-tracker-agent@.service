@@ -1,0 +1,19 @@
+# 額度監控回報程式（systemd「使用者」服務；不需要 root）。實例名稱 = install.sh 的 --label。
+# 設定檔：~/.config/token-tracker-agent/<label>.env（TOKEN_TRACKER_SERVER、AGENT_ARGS、PATH）
+#        ~/.config/token-tracker-agent/<label>.token（連結碼，權限 600；不放在這個檔案或行程列表裡）
+# 用 install.sh 安裝，不要手動複製。
+[Unit]
+Description=額度監控回報程式 (%i)
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.config/token-tracker-agent/%i.env
+ExecStart=/usr/bin/env python3 %h/token-tracker-agent/token_tracker_agent.py --token-file %h/.config/token-tracker-agent/%i.token $AGENT_ARGS
+Restart=on-failure
+RestartSec=60
+# 結束代碼 2 = 連結被斷開／更換／重複：再重試也沒用，要人處理（網頁重新取得連結碼後再跑 install.sh），不要一直重啟。
+RestartPreventExitStatus=2
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

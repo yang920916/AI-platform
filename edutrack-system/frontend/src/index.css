@@ -1,0 +1,62 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Noto Sans TC", ui-sans-serif, system-ui, sans-serif;
+
+  /* 示範科技 CIS — 主色：官網頁首橘紅 (#DA3701) */
+  --color-primary-50: #fdede7;
+  --color-primary-100: #fad7c9;
+  --color-primary-200: #f5ae94;
+  --color-primary-300: #ef855e;
+  --color-primary-400: #e75c2b;
+  --color-primary-500: #da3701;
+  --color-primary-600: #b82f01;
+  --color-primary-700: #952601;
+  --color-primary-800: #731d01;
+  --color-primary-900: #521500;
+  --color-primary-950: #350d00;
+
+  /* 示範科技 CIS — 次色：官網導覽青藍 (#08a1ca / #0890bb) */
+  --color-brand-50: #e8f7fb;
+  --color-brand-100: #ccecf5;
+  --color-brand-200: #99d9ea;
+  --color-brand-300: #5cc3dd;
+  --color-brand-400: #2bb1d3;
+  --color-brand-500: #08a1ca;
+  --color-brand-600: #0890bb;
+  --color-brand-700: #077791;
+  --color-brand-800: #085f74;
+  --color-brand-900: #0a4254;
+  --color-brand-950: #062b38;
+
+  /* 示範科技 CIS — 輔色：platform 標準字橘黃 (#f6b02f) */
+  --color-accent-50: #fef8ec;
+  --color-accent-100: #fdedcb;
+  --color-accent-200: #fbdc97;
+  --color-accent-300: #f9c95f;
+  --color-accent-400: #f7bb41;
+  --color-accent-500: #f6b02f;
+  --color-accent-600: #dd9214;
+  --color-accent-700: #b87110;
+  --color-accent-800: #955714;
+  --color-accent-900: #7a4814;
+}
+
+:root {
+  --bg: #fafaf9;
+  --ink: #141414;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* enterprise 風格細捲軸 */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(20, 20, 20, 0.12); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(20, 20, 20, 0.22); }

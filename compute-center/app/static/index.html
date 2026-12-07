@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>運算中心｜AI 算力與服務調度</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%236d5bd0'/%3E%3Cpath d='M17 21h30v6H17zm0 16h30v6H17z' fill='white'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="/static/style.css?v=5.2.0">
+</head>
+<body>
+    <!-- 頂部導航欄 -->
+    <header class="app-header">
+        <div class="header-logo">
+            <span class="brand-mark" aria-hidden="true">CC</span>
+            <div class="brand-copy">
+                <h1>運算中心 <span class="version-badge">v5.2</span></h1>
+                <p>AI 算力與服務調度</p>
+            </div>
+        </div>
+        <div class="header-status">
+            <div id="gpuStatusIndicator" class="status-indicator online hidden" style="border-color: var(--accent-green); background-color: var(--accent-green-glow);">
+                <span class="status-dot"></span>
+                <span id="gpuStatusText" class="status-text">GPU 加速啟用</span>
+            </div>
+            <button id="flushVramBtn" class="btn btn-secondary btn-sm" title="一鍵清空 GPU VRAM 顯存快取" style="border-color: rgba(245, 158, 11, 0.4); color: var(--accent-orange);">
+                <span>清理顯存</span>
+            </button>
+            <div id="ollamaStatusIndicator" class="status-indicator offline">
+                <span class="status-dot"></span>
+                <span id="ollamaStatusText" class="status-text">檢查中...</span>
+            </div>
+            <button id="openApiDocsBtn" class="btn btn-secondary btn-sm" style="border-color: var(--accent-purple);">
+                <span>API 串接格式說明</span>
+            </button>
+            <a id="portalBtn" href="/portal" class="btn btn-secondary btn-sm" title="返回AI 工具間">
+                <span>工具間</span>
+            </a>
+            <button id="logoutBtn" class="btn btn-secondary btn-sm">
+                <span>登出</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- 分頁切換 Tab 導航列 -->
+    <nav class="sub-nav-tabs">
+        <div class="nav-tabs-container">
+            <button class="nav-tab active" data-tab="dashboard">
+                <span>金鑰與儀表板</span>
+            </button>
+            <button class="nav-tab" data-tab="ollama">
+                <span>Ollama LLM 管理</span>
+            </button>
+            <button class="nav-tab" data-tab="whisper">
+                <span>Whisper & Breeze STT 聽寫</span>
+            </button>
+            <button class="nav-tab" data-tab="llm-test">
+                <span>LLM 對話測試</span>
+            </button>
+            <button class="nav-tab" data-tab="live-logs">
+                <span>即時流量監控</span>
+            </button>
+            <button class="nav-tab" data-tab="queue">
+                <span>排隊調度管理</span>
+            </button>
+            <button class="nav-tab" data-tab="cluster">
+                <span>算力叢集管理</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- 儀表板主內容區 -->
+    <main class="dashboard-main">
+
+        <!-- ==================== 分頁一：主儀表板與金鑰管理 ==================== -->
+        <div id="tabContentDashboard" class="tab-page-content active">
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon purple" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/></svg>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">Ollama 服務</span>
+                        <h3 id="statOllama">檢查中</h3>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon blue" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="3.5"/><path d="M10.5 12.5 20 3M17 6l2 2M14 9l2 2"/></svg>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">金鑰狀態 (啟用/總數)</span>
+                        <h3 id="statKeys">0 / 0</h3>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">累積請求數</span>
+                        <h3 id="statRequests">0</h3>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon orange" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">累計 Tokens / 字數</span>
+                        <h3 id="statTokens">0</h3>
+                    </div>
+                </div>
+            </section>
+
+            <section class="content-row" style="margin-top: 25px;">
+                <div class="card key-management-card">
+                    <div class="card-header">
+                        <h2>API 金鑰管理</h2>
+                        <button id="openCreateModalBtn" class="btn btn-primary">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                            <span>建立金鑰</span>
+                        </button>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>名稱 / 說明</th>
+                                    <th>API Key (Bearer Token)</th>
+                                    <th>授權節點 (ACL)</th>
+                                    <th>啟用狀態</th>
+                                    <th>使用次數</th>
+                                    <th>建立時間</th>
+                                    <th>到期時間</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="keysTableBody">
+                                <tr>
+                                    <td colspan="8" class="loading-cell">載入中...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ==================== 分頁二：Ollama LLM API 監測 ==================== -->
+        <div id="tabContentOllama" class="tab-page-content">
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon purple" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/><path d="M8 9h8M8 13h5"/></svg>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">LLM 對話總請求數</span>
+                        <h3 id="statLlmRequests">0</h3>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon blue" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="m9 8-4 4 4 4M15 8l4 4-4 4M13 6l-2 12"/></svg>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">LLM 累計 Tokens</span>
+                        <h3 id="statLlmTokens">0</h3>
+                    </div>
+                </div>
+            </section>
+
+            <section class="content-row grid-2col" style="margin-top: 25px;">
+                <div class="card model-stats-card">
+                    <div class="card-header">
+                        <h2>熱門 LLM 模型排行</h2>
+                    </div>
+                    <div class="model-list" id="popularLlmModelsList">
+                        <p class="empty-text">尚無數據</p>
+                    </div>
+                </div>
+
+                <div class="card logs-card">
+                    <div class="card-header">
+                        <h2>Ollama 對話請求日誌</h2>
+                    </div>
+                    <div class="table-container logs-table-container">
+                        <table class="data-table log-table">
+                            <thead>
+                                <tr>
+                                    <th>時間</th>
+                                    <th>金鑰</th>
+                                    <th>模型</th>
+                                    <th>Tokens</th>
+                                    <th>耗時</th>
+                                    <th>狀態</th>
+                                    <th>提示詞/對話內容</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ollamaLogsTableBody">
+                                <tr>
+                                    <td colspan="7" class="loading-cell">載入中...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ==================== 分頁三：Whisper & Breeze 語音 API 監測 ==================== -->
+        <div id="tabContentWhisper" class="tab-page-content">
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon green" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">語音聽寫總次數</span>
+                        <h3 id="statAudioRequests">0</h3>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon orange" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6M9 9h1"/></svg>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">聽寫總字數 (字)</span>
+                        <h3 id="statAudioCharacters">0</h3>
+                    </div>
+                </div>
+            </section>
+
+            <section class="content-row grid-2col" style="margin-top: 25px;">
+                <!-- 網頁線上音訊聽寫測試器 -->
+                <div class="card tester-card">
+                    <div class="card-header">
+                        <h2>線上語音聽寫測試器 (支持 Whisper & Breeze-ASR-26)</h2>
+                    </div>
+                    <div class="tester-body">
+                        <form id="whisperTestForm">
+                            <div class="form-group">
+                                <label for="testApiKeySelect">選擇測試使用的 API Key</label>
+                                <select id="testApiKeySelect" required>
+                                    <option value="">請選擇 API Key...</option>
+                                </select>
+                            </div>
+
+                            <div style="display: grid; grid-template-columns: 1fr 1fr 90px; gap: 10px;">
+                                <div class="form-group">
+                                    <label for="testAudioNodeSelect">調度目標算力節點</label>
+                                    <select id="testAudioNodeSelect">
+                                        <option value="auto">自動智慧調度</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="testAudioSecurityLevel">機密等級</label>
+                                    <select id="testAudioSecurityLevel">
+                                        <option value="5">等級 5 (一般公開)</option>
+                                        <option value="4">等級 4 (一般商務)</option>
+                                        <option value="3">等級 3 (中度機密)</option>
+                                        <option value="2">等級 2 (高度機密)</option>
+                                        <option value="1">等級 1 (極機密)</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="testAudioPriorityInput">優先級</label>
+                                    <input type="number" id="testAudioPriorityInput" value="1" min="1" max="999" title="數字越小越優先 (1 為最緊急)">
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="testAudioModelSelect">選擇語音辨識模型</label>
+                                <select id="testAudioModelSelect" required>
+                                    <option value="breeze-asr-26">Breeze ASR 26 (聯發科台華雙語專用模型)</option>
+                                    <option value="whisper-1">Whisper Default (Base)</option>
+                                    <option value="whisper-tiny">Whisper Tiny (極速輕量)</option>
+                                    <option value="whisper-base">Whisper Base (標準)</option>
+                                    <option value="whisper-small">Whisper Small (高精度)</option>
+                                    <option value="whisper-medium">Whisper Medium (專業級)</option>
+                                    <option value="whisper-large-v3">Whisper Large v3 (旗艦級)</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="testAudioFileInput">上傳測試音檔 (MP3, WAV, M4A, FLAC)</label>
+                                <input type="file" id="testAudioFileInput" accept="audio/*" required>
+                                <div id="testAudioFileInfoBox" class="hidden" style="margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: rgba(59, 130, 246, 0.12); border: 1px solid rgba(59, 130, 246, 0.3); font-size: 0.82rem; color: #93c5fd;">
+                                </div>
+                            </div>
+                            
+                            <button type="submit" id="startTranscribeBtn" class="btn btn-primary btn-block">
+                                 開始轉譯測試
+                            </button>
+                        </form>
+
+                        <!-- 動態進度與預估時間面板 -->
+                        <div id="testAudioProgressBox" class="hidden" style="margin-top: 16px; padding: 14px 16px; border-radius: 10px; background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.35);">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.86rem;">
+                                <span id="testAudioProgressStatus" style="font-weight: 600; color: #c4b5fd;">任務排入母機調度佇列中...</span>
+                                <span id="testAudioProgressPct" style="font-weight: 700; color: var(--accent-green);">0%</span>
+                            </div>
+                            <div style="width: 100%; height: 10px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; margin-bottom: 8px;">
+                                <div id="testAudioProgressBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #8b5cf6, #10b981); transition: width 0.35s ease;"></div>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--text-muted);">
+                                <span id="testAudioProgressNode">目標算力：計算中...</span>
+                                <span id="testAudioProgressEta">已耗時: 0.0s | 預估剩餘: 計算中...</span>
+                            </div>
+                        </div>
+                        
+                        <div id="testResultBox" class="test-result-box hidden">
+                            <h4>聽寫結果 (總耗時 <span id="testResultDuration">-</span>s | 執行節點: <span id="testResultNode">-</span>)：</h4>
+                            <div id="testResultText" class="result-text"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card model-stats-card">
+                    <div class="card-header">
+                        <h2>支援模型與規格說明</h2>
+                    </div>
+                    <div class="model-list" id="popularAudioModelsList">
+                        <p class="empty-text">載入中...</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="content-row" style="margin-top: 25px;">
+                <div class="card logs-card">
+                    <div class="card-header">
+                        <h2>Whisper & Breeze 語音請求日誌</h2>
+                    </div>
+                    <div class="table-container logs-table-container">
+                        <table class="data-table log-table">
+                            <thead>
+                                <tr>
+                                    <th>時間</th>
+                                    <th>金鑰</th>
+                                    <th>語音模型</th>
+                                    <th>字數/Tokens</th>
+                                    <th>耗時</th>
+                                    <th>狀態</th>
+                                    <th>聽寫結果明細</th>
+                                </tr>
+                            </thead>
+                            <tbody id="whisperLogsTableBody">
+                                <tr>
+                                    <td colspan="7" class="loading-cell">載入中...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ====================  Tab 4: LLM 互動對話測試台 ==================== -->
+        <div id="tabContentLlmTest" class="tab-page-content">
+            <section class="content-row">
+                <div class="card full-width-card playground-card">
+                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <div>
+                            <h2>LLM 互動對話測試台 (Interactive Multi-Node Playground)</h2>
+                            <p style="font-size:0.85rem; color: var(--text-muted); margin-top:4px;">
+                                支援指定單機（如 GB10、RTX 3090、3060）或全自動負載平衡，支援 SSE 串流打字機輸出，即時測量首字延遲 (TTFT)、總耗時與生成速度。
+                            </p>
+                        </div>
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <button id="llmTestClearChatBtn" class="btn btn-secondary btn-sm">清空對話</button>
+                        </div>
+                    </div>
+
+                    <!-- 頂部控制面板列 -->
+                    <div class="playground-control-bar">
+                        <div class="control-item">
+                            <label for="llmTestApiKeySelect">調用 API Key：</label>
+                            <select id="llmTestApiKeySelect" class="form-select-sm">
+                                <option value="">載入金鑰中...</option>
+                            </select>
+                        </div>
+
+                        <div class="control-item">
+                            <label for="llmTestNodeSelect">調度目標算力：</label>
+                            <select id="llmTestNodeSelect" class="form-select-sm">
+                                <option value="auto">自動智慧調度 (負載最輕優先)</option>
+                                <option value="local">Local Master (母機)</option>
+                            </select>
+                        </div>
+
+                        <div class="control-item">
+                            <label for="llmTestModelSelect">對話模型：</label>
+                            <select id="llmTestModelSelect" class="form-select-sm">
+                                <option value="">請先選擇目標節點...</option>
+                            </select>
+                        </div>
+
+                        <div class="control-item">
+                            <label for="llmTestSecurityLevel">機密等級：</label>
+                            <select id="llmTestSecurityLevel" class="form-select-sm">
+                                <option value="5">等級 5 (一般公開 / 自由平攤)</option>
+                                <option value="4">等級 4 (一般商務)</option>
+                                <option value="3">等級 3 (中度機密)</option>
+                                <option value="2">等級 2 (高度機密)</option>
+                                <option value="1">等級 1 (極機密 / 嚴格隔離)</option>
+                            </select>
+                        </div>
+
+                        <div class="control-item control-checkbox">
+                            <label style="cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                                <input type="checkbox" id="llmTestStreamCheck" checked>
+                                <span>串流輸出 (Stream)</span>
+                            </label>
+                        </div>
+
+                        <div class="control-item">
+                            <label for="llmTestPriorityInput">優先級：</label>
+                            <input type="number" id="llmTestPriorityInput" value="1" min="1" max="999" class="form-input-sm" style="width: 55px;" title="優先權數字，數字越小越優先">
+                        </div>
+                    </div>
+
+                    <!-- 聊天訊息視窗 -->
+                    <div id="llmChatHistory" class="chat-history-container">
+                        <div class="chat-welcome-box">
+                            <div class="welcome-icon" aria-hidden="true">AI</div>
+                            <h3>歡迎使用 Ollama 叢集對話測試台</h3>
+                            <p>請選擇左上方 API Key 與欲測試的模型，輸入問題後點選發送，即可體驗超低延遲智慧分流與即時打字機輸出效果。</p>
+                            <div class="quick-prompts">
+                                <button class="btn-prompt-pill" onclick="sendQuickPrompt('你好！請簡單自我介紹，並告訴我你目前運行在哪一台伺服器上。')">自我介紹</button>
+                                <button class="btn-prompt-pill" onclick="sendQuickPrompt('請用繁體中文寫一首關於高並發 GPU 算力叢集的現代短詩。')">現代詩創作</button>
+                                <button class="btn-prompt-pill" onclick="sendQuickPrompt('請以繁體中文分析 2026 年邊緣 AI 伺服器與開源 LLM 的最新發展趨勢。')">最新趨勢解析</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 聊天輸入區塊 -->
+                    <div class="chat-input-wrapper">
+                        <textarea id="llmChatInput" class="chat-textarea" rows="2" placeholder="輸入您的訊息... (Enter 發送，Shift + Enter 換行)"></textarea>
+                        <div class="chat-input-actions">
+                            <span id="chatTokensCounter" class="token-counter-text">0 字元</span>
+                            <button id="llmChatSendBtn" class="btn btn-primary chat-send-btn">
+                                <span>發送</span>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                            </button>
+                            <button id="llmChatStopBtn" class="btn btn-danger chat-stop-btn hidden">
+                                <span>中斷</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12"></rect></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 🧬 向量嵌入模型 (Text Embedding) 測試台 ==================== -->
+            <section class="content-row" style="margin-top: 25px;">
+                <div class="card full-width-card">
+                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <div>
+                            <h2>🧬 向量嵌入模型 (Text Embedding) 測試台</h2>
+                            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">
+                                專為 <code>nomic-embed-text</code>、<code>bge</code>、<code>minilm</code> 等向量模型提供即時特徵維度 (Vector Embedding) 測試與維度驗證。
+                            </p>
+                        </div>
+                        <span class="badge" style="background: rgba(236,72,153,0.18); color: #f472b6; border: 1px solid rgba(236,72,153,0.35); font-weight: 600; padding: 4px 10px; border-radius: 999px;">
+                            🧬 向量特徵推論
+                        </span>
+                    </div>
+
+                    <div class="playground-control-bar" style="margin-top: 14px;">
+                        <div class="control-item">
+                            <label for="embTestApiKeySelect">調用 API Key：</label>
+                            <select id="embTestApiKeySelect" class="form-select-sm">
+                                <option value="">載入金鑰中...</option>
+                            </select>
+                        </div>
+
+                        <div class="control-item">
+                            <label for="embTestNodeSelect">調度目標算力：</label>
+                            <select id="embTestNodeSelect" class="form-select-sm" onchange="updateEmbeddingTestOptions()">
+                                <option value="auto">⚡ 自動智慧調度 (有向量模型之節點)</option>
+                            </select>
+                        </div>
+
+                        <div class="control-item">
+                            <label for="embTestModelSelect">向量模型：</label>
+                            <select id="embTestModelSelect" class="form-select-sm">
+                                <option value="">載入中...</option>
+                            </select>
+                        </div>
+
+                        <div class="control-item">
+                            <label for="embTestEndpointSelect">呼叫介面協定：</label>
+                            <select id="embTestEndpointSelect" class="form-select-sm">
+                                <option value="/v1/embeddings">OpenAI 格式 (/v1/embeddings)</option>
+                                <option value="/api/embeddings">Ollama 格式 (/api/embeddings)</option>
+                                <option value="/api/embed">Ollama Batch (/api/embed)</option>
+                            </select>
+                        </div>
+
+                        <div class="control-item">
+                            <button id="embTestSendBtn" class="btn btn-primary btn-sm" style="margin-top: 18px;">
+                                🚀 產生向量
+                            </button>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 15px;">
+                        <label for="embTestInput" style="display: block; font-size: 0.86rem; color: var(--text-muted); margin-bottom: 6px;">輸入欲轉換為向量之文本 (Prompt / Text)：</label>
+                        <textarea id="embTestInput" class="form-control" rows="3" style="width: 100%; border-radius: 8px; background: rgba(0,0,0,0.25); color: #fff; padding: 10px; border: 1px solid rgba(255,255,255,0.12); font-family: inherit;" placeholder="請輸入欲測試之文本內容，例如：科技引領未來，高並發算力叢集自動化調度。">科技引領未來，高並發算力叢集自動化調度。</textarea>
+                    </div>
+
+                    <div id="embTestResultBox" style="display: none; margin-top: 16px; padding: 14px 16px; border-radius: 10px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.3);">
+                        <div id="embTestSummary" style="font-weight: 600; font-size: 0.9rem; margin-bottom: 8px;"></div>
+                        <pre id="embTestPreview" style="font-family: monospace; font-size: 0.8rem; background: rgba(0,0,0,0.4); padding: 10px; border-radius: 6px; color: #cbd5e1; max-height: 200px; overflow-y: auto; white-space: pre-wrap; word-break: break-all; margin: 0;"></pre>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ====================  Tab 5: 即時 API 流量資料流監控 ==================== -->
+        <div id="tabContentLiveLogs" class="tab-page-content">
+            <section class="content-row">
+                <div class="card full-width-card">
+                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <div>
+                            <h2>即時 API 流量與資料流監控 (Live Stream Monitor)</h2>
+                            <p style="font-size:0.85rem; color: var(--text-muted); margin-top:4px;">
+                                監聽全站進出之即時 API 請求與推論產出。當無人監看或點選暫停時，後端零負擔不消耗任何推論或網路資源。
+                            </p>
+                        </div>
+                        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                            <div id="liveStreamStatusIndicator" class="status-indicator online">
+                                <span class="status-dot"></span>
+                                <span id="liveStreamStatusText" class="status-text">連線中 (Live)</span>
+                            </div>
+                            <button id="toggleLiveStreamBtn" class="btn btn-secondary btn-sm">暫停監看</button>
+                            <button id="clearLiveLogsTableBtn" class="btn btn-secondary btn-sm">清空畫面</button>
+                            <label style="font-size: 0.85rem; color: var(--text-muted); cursor: pointer; display:flex; align-items:center; gap:4px;">
+                                <input type="checkbox" id="liveLogAutoScroll" checked>自動滾動
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 即時監控指標統計橫條 -->
+                    <div class="live-metrics-bar">
+                        <div class="live-metric-item">
+                            <span class="metric-label">本次監控累計：</span>
+                            <span id="liveMetricTotal" class="metric-value">0</span>筆
+                        </div>
+                        <div class="live-metric-item">
+                            <span class="metric-label">平均推論延遲：</span>
+                            <span id="liveMetricAvgLatency" class="metric-value">-</span>ms
+                        </div>
+                        <div class="live-metric-item">
+                            <span class="metric-label">類別篩選：</span>
+                            <select id="liveFilterCategory" class="form-select-sm" style="font-size:0.8rem; padding:2px 8px;">
+                                <option value="all">所有類別 (LLM + 語音)</option>
+                                <option value="llm">僅大模型對話</option>
+                                <option value="whisper">僅語音聽寫</option>
+                            </select>
+                        </div>
+                        <div class="live-metric-item">
+                            <span class="metric-label">狀態篩選：</span>
+                            <select id="liveFilterStatus" class="form-select-sm" style="font-size:0.8rem; padding:2px 8px;">
+                                <option value="all">所有 HTTP 狀態</option>
+                                <option value="200">僅 200 成功</option>
+                                <option value="error">僅 異常 (>=400)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 即時資料流水日誌表格 -->
+                    <div class="table-container logs-table-container" style="max-height: 580px;">
+                        <table class="data-table log-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 100px;">時間</th>
+                                    <th>金鑰名稱</th>
+                                    <th>模型 / 分發算力節點</th>
+                                    <th>端點</th>
+                                    <th>Tokens/字數</th>
+                                    <th>耗時</th>
+                                    <th>狀態</th>
+                                    <th>請求內容預覽</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="liveLogsTableBody">
+                                <tr id="liveLogEmptyRow">
+                                    <td colspan="9" class="empty-cell" style="padding: 40px 0; text-align: center;">
+                                        <div class="empty-state-mark" aria-hidden="true">LIVE</div>
+                                        <div>即時流量監控器已連線，正等待新的 API 請求通過...</div>
+                                        <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">可在「LLM 對話測試」分頁發送測試，此處將以毫秒級即時跳出！</div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!--  Tab 6: 排隊調度管理 -->
+        <div id="tabContentQueue" class="tab-page-content">
+            <section class="content-row">
+                <div class="card full-width-card">
+                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h2>母機中央統籌 · 跨節點雙軌 (LLM / Audio) 優先權排隊調度中心</h2>
+                            <p style="font-size:0.85rem; color: var(--text-muted); margin-top:4px;">
+                                由母機統一控管本機與所有子機 (GB10、3090 等) 之排隊與插隊讓位。支援帶入 <code>priority</code>數字 (<b>數字越小越優先</b>，長音檔每 3 分鐘切片間隙自動由母機裁決讓位給高優先權任務)。
+                            </p>
+                        </div>
+                        <div style="display: flex; gap: 12px; align-items: center;">
+                            <label style="font-size: 0.85rem; color: var(--text-muted); cursor: pointer; display:flex; align-items:center; gap:4px;">
+                                <input type="checkbox" id="autoRefreshQueueToggle" checked>自動刷新 (2s)
+                            </label>
+                            <button id="refreshQueueBtn" class="btn btn-secondary btn-sm">立即刷新</button>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>任務 ID</th>
+                                    <th>軌道類型 / 模型</th>
+                                    <th>金鑰與機密規則</th>
+                                    <th>目標 / 派發算力子機</th>
+                                    <th>優先權 (Priority)</th>
+                                    <th style="min-width: 220px;">狀態與即時進度 (ETA)</th>
+                                    <th>發送時間</th>
+                                    <th>佇列操作 (插隊/對調/取消)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="queueTasksTableBody">
+                                <tr><td colspan="8" class="empty-cell">載入佇列列表中...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!--  Tab 5: 算力叢集管理 -->
+        <div id="tabContentCluster" class="tab-page-content">
+            <section class="content-row">
+                <div class="card full-width-card">
+                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h2>分散式算力叢集與客體節點管理</h2>
+                            <p style="font-size:0.85rem; color: var(--text-muted); margin-top:4px;">
+                                統籌主體機 (RTX 3090) 與內網各客體機 (RTX 3060、PVE 節點、GB10 旗艦卡)。支援模型自動探測 (Auto-Discovery) 與智慧負載平衡派工。
+                            </p>
+                        </div>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <button id="deepSyncClusterBtn" class="btn btn-secondary btn-sm" style="border-color: var(--accent-green); color: var(--accent-green);" title="向所有子機發送單次硬體遙測與駐留顯存檢測">立即全機台健檢</button>
+                            <button id="refreshClusterBtn" class="btn btn-secondary btn-sm">重新整理</button>
+                            <button id="openAddClusterNodeBtn" class="btn btn-primary btn-sm">新增客體節點</button>
+                        </div>
+                    </div>
+
+                    <!--  叢集機台硬體效能與溫度檢測總覽面板 (搭 25 秒心跳順風車，零額外 API 負擔) -->
+                    <div style="margin-bottom: 18px; padding: 14px 18px; border-radius: 12px; background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.25);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <h3 style="font-size: 0.95rem; color: #34d399; margin: 0;">叢集機台硬體效能、溫度與顯存即時檢測總覽</h3>
+                                <span class="badge" style="background: rgba(59, 130, 246, 0.15); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.3); font-size: 0.72rem;">順風車遙測 (隨 25s 心跳同步 + 3s 快取保護，零額外 API 負擔)</span>
+                            </div>
+                            <span id="telemetryLastUpdatedText" style="font-size: 0.75rem; color: var(--text-muted);">檢測資料載入中...</span>
+                        </div>
+                        <div id="clusterTelemetryCardsGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(265px, 1fr)); gap: 12px;">
+                            <div style="color: var(--text-muted); font-size: 0.82rem;">載入機台硬體遙測數據中...</div>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>節點名稱 / 身分</th>
+                                    <th>狀態 / 延遲</th>
+                                    <th>運算硬體 (GPU / CPU) 與顯存評估</th>
+                                    <th>內網網址 (URL)</th>
+                                    <th>已探測模型 (自動發現)</th>
+                                    <th>雙軌槽位負載與建議</th>
+                                    <th>操作管理</th>
+                                </tr>
+                            </thead>
+                            <tbody id="clusterNodesTableBody">
+                                <tr><td colspan="7" class="empty-cell">載入算力叢集節點中...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!--  多槽位雙軌算力效能規劃方法論與硬體基準說明面板 -->
+                    <div style="margin-top: 20px; padding: 16px 20px; border-radius: 12px; background: rgba(139, 92, 246, 0.06); border: 1px solid rgba(139, 92, 246, 0.25);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+                            <h3 style="font-size: 0.96rem; color: #c4b5fd; margin: 0;">多槽位雙軌 (LLM + Audio) 算力效能規劃方法論與理論依據</h3>
+                            <span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35);">AI 算力中心 5.2 智慧容量評估引擎</span>
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; font-size: 0.81rem; color: var(--text-muted); line-height: 1.55;">
+                            <div style="background: rgba(0,0,0,0.22); padding: 12px 14px; border-radius: 8px; border: 1px solid var(--border-color);">
+                                <div style="color: var(--text-primary); font-weight: 600; margin-bottom: 4px;">顯存容量峰值邊界公式 (VRAM Budget)</div>
+                                <code style="display: block; padding: 6px 8px; margin: 6px 0; background: rgba(255,255,255,0.05); border-radius: 6px; color: #93c5fd; font-size: 0.78rem;">
+                                    V_peak = V_sys + W_llm + (S_llm × 2GB) + W_audio + (S_audio × 1GB) ≤ V_total
+                                </code>
+                                <div>• <b>靜態權重</b>：最大常駐 LLM (<code>7B≈5.5G</code>/ <code>14B≈11.5G</code>/ <code>32B≈19G</code>) + 語音模型 (<code>Breeze/Whisper FP16 ≈ 3.1G</code>) + 系統保留 (<code>8%</code>)。<br>• <b>動態槽位</b>：每開 1 個 LLM 槽需 <code>~2.0GB</code>KV Cache；每開 1 個語音槽 (<code>batch_size=16</code>) 僅需 <code>~1.0GB</code>Activation。</div>
+                            </div>
+                            <div style="background: rgba(0,0,0,0.22); padding: 12px 14px; border-radius: 8px; border: 1px solid var(--border-color);">
+                                <div style="color: var(--text-primary); font-weight: 600; margin-bottom: 4px;">頻寬瓶頸 vs. 算力瓶頸解耦依據</div>
+                                <div>• <b>LLM 軌 (Memory-Bandwidth Bound)</b>：生成每個 Token 都必須搬運完整權重，平行槽位過多會導致記憶體頻寬爭搶、單字延遲 (TPOT) 翻倍，故消費級顯卡建議 <code>1~2 槽</code>。<br>• <b>語音軌 (Compute Bound + HoL 隔離)</b>：語音切片為矩陣批次運算且單槽顯存極小 (<code>+1GB</code>)；設為 <b>≥ 2 槽</b>時，<b>槽位 #1 處理 40 分鐘長音檔切片的同時，槽位 #2/#3/#4 可 0 秒平行秒殺新進短音檔</b>，徹底消滅排隊卡死！</div>
+                            </div>
+                            <div style="background: rgba(0,0,0,0.22); padding: 12px 14px; border-radius: 8px; border: 1px solid var(--border-color);">
+                                <div style="color: var(--text-primary); font-weight: 600; margin-bottom: 4px;">各級硬體標準槽位配置基準</div>
+                                <div>• <b>12GB~16GB (RTX 3060 / 4060Ti / 4080)</b>：建議 <code>LLM 1 槽 +  語音 2 槽</code>(峰值約 12~14GB)。<br>• <b>24GB~32GB (RTX 3090 / 4090 / 5090)</b>：建議 <code>LLM 2 槽 +  語音 2~3 槽</code>(峰值約 16~20GB)。<br>• <b>128GB 旗艦統一記憶體 (NVIDIA GB10)</b>：建議 <code>LLM 2~4 槽 +  語音 4 槽</code>(可同時跑 4 路語音切片 + 2~4 路大模型對話)。</div>
+                            </div>
+                            <div style="background: rgba(0,0,0,0.22); padding: 12px 14px; border-radius: 8px; border: 1px solid var(--border-color);">
+                                <div style="color: var(--text-primary); font-weight: 600; margin-bottom: 4px;">模型量級自適應彈性槽位 (Elastic Slots)</div>
+                                <div>• <b>小模型多通道 (High-Throughput)</b>：執行 <code>1B~3B</code>超輕量模型時，顯存與頻寬餘裕極大，系統<b>自動擴充至 3~8 通道</b>極速消化請求！<br>• <b>大模型防爆單通道 (Safe Isolation)</b>：執行 <code>26B~32B</code>重載模型時，系統<b>自動收縮為 1 通道</b>獨佔頻寬，防止雙載 OOM 爆顯存或 CPU 慢速卸載！</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+    <!-- 建立 Key 視窗 -->
+    <div id="createModal" class="modal" style="padding: 12px; align-items: center; justify-content: center;">
+        <div class="modal-content" style="max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; margin: auto; box-shadow: 0 12px 48px rgba(0,0,0,0.85); border: 1px solid var(--border-color); border-radius: 16px;">
+            <div class="modal-header" style="flex-shrink: 0; padding: 14px 20px; border-bottom: 1px solid var(--border-color); background: var(--bg-card);">
+                <h3>建立新 API 金鑰</h3>
+                <span class="close-modal">&times;</span>
+            </div>
+            <form id="createKeyForm" style="display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 20px 24px; margin: 0;">
+                <div class="form-group">
+                    <label for="keyName">金鑰名稱 / 說明</label>
+                    <input type="text" id="keyName" placeholder="例如：專案開發、Dify 用戶端、Whisper 聽寫..." required>
+                </div>
+                <div class="form-group">
+                    <label for="keyExpiry">到期時間</label>
+                    <select id="keyExpiry">
+                        <option value="">永不過期</option>
+                        <option value="7">7 天後過期</option>
+                        <option value="30">30 天後過期</option>
+                        <option value="90">90 天後過期</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer;">
+                        <input type="checkbox" id="keyStorePayloads" style="margin-top:3px;">
+                        <span>
+                            保存請求與回答內容
+                            <small style="display:block; color:var(--text-muted); margin-top:3px; line-height:1.45;">
+                                預設關閉；仍保留模型、狀態、耗時與 token 統計，但 SQLite、檔案及即時日誌都不保存內容。工具間助理必須維持關閉。
+                            </small>
+                        </span>
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label>授權指派運算節點 (ACL 權限)</label>
+                    <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:6px;">
+                        設定此金鑰可由哪些節點處置工作（例如：VIP 專案限定 GB10，日常任務由全部節點自動平攤）
+                    </p>
+                    <div style="margin-bottom:6px;">
+                        <label style="font-size:0.85rem; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                            <input type="radio" name="nodeScope" value="all" checked id="nodeScopeAll">
+                            <span>全域自動調度 (全部在線節點自動負載平衡)</span>
+                        </label>
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                            <input type="radio" name="nodeScope" value="custom" id="nodeScopeCustom">
+                            <span>指定授權節點 (手動勾選可分派機器)</span>
+                        </label>
+                    </div>
+                    <div id="customNodesCheckboxList" class="hidden" style="margin-top:8px; padding:8px 12px; border:1px solid var(--border-color); border-radius:8px; background:rgba(0,0,0,0.15); max-height:120px; overflow-y:auto;">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" style="margin-top: 10px;">確認建立</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 金鑰建立成功彈窗 -->
+    <div id="successModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>金鑰已成功建立</h3>
+            </div>
+            <div class="modal-body">
+                <p class="warning-alert">
+                     請複製下方的 API 金鑰，並將其安全地儲存起來。<b>您將無法再次查看此金鑰！</b>
+                </p>
+                <div class="key-display-box">
+                    <code id="newKeyString">sk-apioff-xxxxxx</code>
+                    <button id="copyKeyBtn" class="btn btn-secondary btn-sm">複製</button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="closeSuccessModalBtn" class="btn btn-primary">我知道了</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 請求明細檢視視窗 -->
+    <div id="logDetailModal" class="modal" style="padding: 12px; align-items: center; justify-content: center;">
+        <div class="modal-content modal-large" style="height: 85vh; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; margin: auto; box-shadow: 0 12px 48px rgba(0,0,0,0.85); border: 1px solid var(--border-color); border-radius: 16px;">
+            <div class="modal-header" style="flex-shrink: 0; padding: 14px 20px; border-bottom: 1px solid var(--border-color); background: var(--bg-card);">
+                <h3>請求與回應內容明細</h3>
+                <span class="close-modal close-detail-modal">&times;</span>
+            </div>
+            <div class="modal-body log-detail-body" style="flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 20px 24px;">
+                <div class="detail-meta-grid">
+                    <div><span class="meta-label">發送時間：</span><span id="detailTime">-</span></div>
+                    <div><span class="meta-label">金鑰名稱：</span><span id="detailKey">-</span></div>
+                    <div><span class="meta-label">調用模型：</span><span id="detailModel">-</span></div>
+                    <div><span class="meta-label">API 端點：</span><span id="detailEndpoint">-</span></div>
+                </div>
+                
+                <div class="payload-note" id="detailPrivacyNote" style="display: none;">
+                    這把金鑰設定為「不保存請求與回應內容」，用來保護使用者的隱私：內容<b>沒有被記錄</b>，所以這裡看不到，並不是這次沒有輸入或輸出。模型、狀態、耗時與 token 數仍會統計。
+                </div>
+
+                <div class="payload-section">
+                    <h4>請求內容 (Prompt / Messages / Audio File)</h4>
+                    <pre class="payload-box"><code id="detailRequestContent">無輸入數據</code></pre>
+                </div>
+                
+                <div class="payload-section">
+                    <h4>回應結果 (Response / Output / Transcription)</h4>
+                    <pre class="payload-box"><code id="detailResponseContent">無回應數據</code></pre>
+                </div>
+            </div>
+            <div class="modal-footer" style="display: flex; gap: 10px; justify-content: space-between; align-items: center;">
+                <div style="display: flex; gap: 8px;">
+                    <button id="copyLogDetailBtn" class="btn btn-secondary btn-sm" style="border-color: var(--accent-purple); color: var(--accent-purple);">
+                         複製完整內容
+                    </button>
+                    <button id="downloadLogTxtBtn" class="btn btn-secondary btn-sm" style="border-color: var(--accent-blue); color: var(--accent-blue);">
+                         下載 100% 原始文本 (.txt)
+                    </button>
+                </div>
+                <button id="closeDetailModalBtn" class="btn btn-secondary btn-sm">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <!--  API 串接與格式說明視窗 (API Documentation Modal) -->
+    <div id="apiDocsModal" class="modal" style="padding: 12px; align-items: center; justify-content: center;">
+        <div class="modal-content modal-large" style="height: 85vh; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; margin: auto; box-shadow: 0 12px 48px rgba(0,0,0,0.85); border: 1px solid var(--border-color); border-radius: 16px;">
+            <div class="modal-header" style="flex-shrink: 0; padding: 14px 20px; border-bottom: 1px solid var(--border-color); background: var(--bg-card);">
+                <h3>API 串接格式與調用說明 (V1 & V2)</h3>
+                <span class="close-modal">&times;</span>
+            </div>
+            <div class="modal-body log-detail-body" style="flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 20px 24px;">
+                <div class="payload-section">
+                    <h4>1. Whisper & Breeze 語音聽寫 API (`POST /v2/audio/transcriptions`)</h4>
+                    <p style="font-size:0.8rem; color: var(--text-muted); margin-bottom: 8px;">
+                        支援模型：<code>breeze-asr-26</code>(聯發科台華雙語)、<code>whisper-base</code>、<code>whisper-large-v3</code>等。<br>
+                        支援回傳格式 (<code>response_format</code>)：<code>json</code>(預設純文字)、<code>verbose_json</code>(<b>帶段落時間戳</b>)、<code>srt</code>(<b>字幕檔</b>)、<code>vtt</code>(<b>網頁字幕檔</b>)、<code>text</code>。
+                    </p>
+                    
+                    <h5 style="margin-top:10px; color: var(--text-primary); font-size: 0.85rem;">▸ cURL 呼叫範例 (獲取帶時間戳陣列的 verbose_json)：</h5>
+                    <pre class="payload-box"><code>curl &lt;GATEWAY_URL&gt;/v2/audio/transcriptions \
+  -H "Authorization: Bearer sk-apioff-YOUR_KEY" \
+  -F "file=@/path/to/meeting.mp3" \
+  -F "model=breeze-asr-26" \
+  -F "priority=1" \
+  -F "response_format=verbose_json" \
+  -F "language=zh"</code></pre>
+
+                    <h5 style="margin-top:10px; color: var(--text-primary); font-size: 0.85rem;">▸ Python (OpenAI SDK) 呼叫範例 (取得時間戳或 SRT 字幕)：</h5>
+                    <pre class="payload-box"><code>from openai import OpenAI
+
+client = OpenAI(
+    base_url="&lt;GATEWAY_URL&gt;/v2",
+    api_key="sk-apioff-YOUR_KEY"
+)
+
+with open("meeting.mp3", "rb") as audio_file:
+    transcript = client.audio.transcriptions.create(
+        model="breeze-asr-26", 
+        file=audio_file,
+        extra_body={"priority": 1},
+        response_format="verbose_json",
+        language="zh"
+    )
+
+print(transcript)</code></pre>
+                </div>
+
+                <div class="payload-section">
+                    <h4>2. Ollama LLM 大語言模型對話 API (`POST /v2/chat/completions`)</h4>
+                    
+                    <h5 style="margin-top:10px; color: var(--text-primary); font-size: 0.85rem;">▸ cURL 呼叫範例：</h5>
+                    <pre class="payload-box"><code>curl &lt;GATEWAY_URL&gt;/v2/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer sk-apioff-YOUR_KEY" \
+  -d '{
+    "model": "gemma4:latest",
+    "priority": 1,
+    "messages": [
+      {"role": "user", "content": "你好，請自我介紹"}
+    ]
+  }'</code></pre>
+
+                    <h5 style="margin-top:10px; color: var(--text-primary); font-size: 0.85rem;">▸ Python (OpenAI SDK) 呼叫範例：</h5>
+                    <pre class="payload-box"><code>from openai import OpenAI
+
+client = OpenAI(
+    base_url="&lt;GATEWAY_URL&gt;/v2",
+    api_key="sk-apioff-YOUR_KEY"
+)
+
+response = client.chat.completions.create(
+    model="gemma4:latest",
+    extra_body={"priority": 1},
+    messages=[{"role": "user", "content": "你好！"}]
+)
+
+print(response.choices[0].message.content)</code></pre>
+                </div>
+            </div>
+            <div class="modal-footer" style="flex-shrink: 0; background: #16161a; border-top: 1px solid var(--border-color); padding: 14px 20px; box-shadow: 0 -4px 16px rgba(0,0,0,0.5);">
+                <button id="closeApiDocsModalBtn" class="btn btn-secondary">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 修改任務優先序 Modal -->
+    <div id="editPriorityModal" class="modal" style="padding: 12px; align-items: center; justify-content: center;">
+        <div class="modal-content" style="max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; margin: auto; box-shadow: 0 12px 48px rgba(0,0,0,0.85); border: 1px solid var(--border-color); border-radius: 16px;">
+            <div class="modal-header" style="flex-shrink: 0; padding: 14px 20px; border-bottom: 1px solid var(--border-color); background: var(--bg-card);">
+                <h3>修改任務優先序 (Priority)</h3>
+                <span class="close-modal close-priority-modal">&times;</span>
+            </div>
+            <div class="modal-body" style="flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 20px 24px;">
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">
+                    任務 ID：<b id="targetTaskIdDisplay">-</b><br>
+                    提示：數字越小越優先被 GPU 處理（例如 1 優先於 10，10 優先於 999）。
+                </p>
+                <div class="form-group">
+                    <label for="newPriorityInput">設定新優先序數字 (整數 int)</label>
+                    <input type="number" id="newPriorityInput" min="1" max="9999" value="1" required>
+                </div>
+            </div>
+            <div class="modal-footer" style="flex-shrink: 0; display: flex; justify-content: flex-end; gap: 8px; background: #16161a; border-top: 1px solid var(--border-color); padding: 14px 20px; box-shadow: 0 -4px 16px rgba(0,0,0,0.5);">
+                <button id="savePriorityBtn" class="btn btn-primary">確認修改並插隊</button>
+                <button id="closePriorityModalBtn" class="btn btn-secondary">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新增/編輯客體節點視窗 -->
+    <div id="clusterNodeModal" class="modal" style="padding: 12px; align-items: center; justify-content: center;">
+        <div class="modal-content" style="max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; margin: auto; box-shadow: 0 12px 48px rgba(0,0,0,0.85); border: 1px solid var(--border-color); border-radius: 16px;">
+            <div class="modal-header" style="flex-shrink: 0; padding: 14px 20px; border-bottom: 1px solid var(--border-color); background: var(--bg-card);">
+                <h3 id="clusterNodeModalTitle">新增客體算力節點</h3>
+                <span class="close-modal close-cluster-node-modal">&times;</span>
+            </div>
+            <form id="clusterNodeForm" style="display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0;">
+                <div class="modal-body" style="overflow-y: auto; flex: 1 1 auto; min-height: 0; padding: 20px 24px;">
+                    <input type="hidden" id="nodeEditId" value="">
+                    <div class="form-group">
+                        <label for="nodeName">節點名稱 / 別名 <span style="color:var(--accent-red);">*</span></label>
+                        <input type="text" id="nodeName" placeholder="例如：GB10 旗艦機 #1、3060 PVE 節點..." required autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label for="nodeBaseUrl">客體內網網址 (Base URL) <span style="color:var(--accent-red);">*</span></label>
+                        <input type="url" id="nodeBaseUrl" placeholder="例如：http://worker-host:8090" required autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label for="nodeApiKey">客體簽發之 API 金鑰 (Worker API Key) <span style="color:var(--accent-red);">*</span></label>
+                        <input type="password" id="nodeApiKey" placeholder="sk-apioff-xxxxxx (客體開立給主體的金鑰)" required autocomplete="new-password">
+                        <div id="nodeApiKeyHelp" style="font-size:0.75rem; color:var(--text-muted); margin-top:4px; display:none;">
+                             提示：編輯現有節點時，若不更換金鑰可保留原金鑰。
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div class="form-group">
+                            <label for="nodeMaxConcurrency">LLM 軌最大平行槽位數 ($S_{\text{llm}}$)</label>
+                            <input type="number" id="nodeMaxConcurrency" min="1" max="8" value="1" required>
+                            <div style="font-size:0.73rem; color:var(--text-muted); margin-top:4px;">
+                                 受限於記憶體頻寬與每槽 +2GB KV Cache (一般顯卡建議 <b>1~2</b>，GB10 建議 <b>2~4</b>)。
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="nodeMaxAudioConcurrency">語音軌最大平行槽位數 ($S_{\text{audio}}$)</label>
+                            <input type="number" id="nodeMaxAudioConcurrency" min="1" max="8" value="2" required>
+                            <div style="font-size:0.73rem; color:var(--text-muted); margin-top:4px;">
+                                 每槽僅需 +1GB 顯存，設 <b>≥ 2</b>可讓長音檔切片與短音檔 100% 平行不排隊 (GB10 建議 <b>4</b>)。
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 智慧硬體容量試算建議面板 -->
+                    <div id="nodeCapacityPlanBox" style="margin-bottom: 14px; padding: 12px 14px; border-radius: 8px; background: rgba(59, 130, 246, 0.09); border: 1px solid rgba(59, 130, 246, 0.3); font-size: 0.8rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; flex-wrap: wrap;">
+                            <span style="font-weight: 600; color: #93c5fd;">智慧硬體容量試算建議 (Capacity Planner)</span>
+                            <button type="button" id="applyRecommendedSlotsBtn" class="btn btn-secondary btn-sm" style="padding: 2px 10px; font-size: 0.75rem; border-color: #60a5fa; color: #93c5fd;">套用建議最佳槽位</button>
+                        </div>
+                        <div id="nodeCapacityPlanText" style="color: var(--text-muted); line-height: 1.5;">
+                            輸入節點名稱（如 GB10、RTX 3090、RTX 3060）或完成連線測試後，系統將自動試算最佳雙軌槽位數。
+                        </div>
+                    </div>
+                    <div class="form-group" id="nodeActiveGroup" style="display:none;">
+                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                            <input type="checkbox" id="nodeIsActive" checked>
+                            <span>啟用此節點 (若取消勾選則進入維護模式，暫停分發任務)</span>
+                        </label>
+                    </div>
+                    
+                    <div id="nodeTestResultBox" class="hidden" style="margin-top:12px; padding:12px; border-radius:8px; font-size:0.85rem; border:1px solid var(--border-color); background:rgba(0,0,0,0.25);">
+                        <div id="nodeTestResultText">尚未測試連線</div>
+                    </div>
+                </div>
+
+                <div class="modal-footer" style="flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; background: #16161a; border-top: 1px solid var(--border-color); padding: 14px 20px; box-shadow: 0 -4px 16px rgba(0,0,0,0.5);">
+                    <button type="button" id="testNodeBtn" class="btn btn-secondary btn-sm">測試連線與探測模型</button>
+                    <div style="display:flex; gap:8px;">
+                        <button type="button" id="closeClusterNodeModalBtn" class="btn btn-secondary">取消</button>
+                        <button type="submit" id="saveNodeBtn" class="btn btn-primary">確認儲存節點</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!--  API 金鑰算力節點權限與機密等級分流配置 Modal (Unified Modal) -->
+    <div id="keySecurityPolicyModal" class="modal" style="padding: 12px; align-items: center; justify-content: center;">
+        <div class="modal-content modal-large" style="height: 85vh; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; margin: auto; box-shadow: 0 12px 48px rgba(0,0,0,0.85); border: 1px solid var(--border-color); border-radius: 16px;">
+            <div class="modal-header" style="flex-shrink: 0; padding: 14px 20px; border-bottom: 1px solid var(--border-color); background: var(--bg-card);">
+                <h3>金鑰運算節點權限與機密等級分流規範</h3>
+                <span class="close-modal close-security-policy-modal">&times;</span>
+            </div>
+            <div class="modal-body" style="flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 16px 20px;">
+                <input type="hidden" id="policyKeyId" value="">
+                
+                <!-- 階層說明提醒 (精簡高亮) -->
+                <div style="background: rgba(139, 92, 246, 0.08); border: 1px solid rgba(139, 92, 246, 0.25); border-radius: 8px; padding: 8px 14px; margin-bottom: 12px; font-size: 0.8rem; line-height: 1.5;">
+                    <b>權限階層與優先判定規則（絕無衝突，嚴格取交集）：</b><br>
+                    • <b>第 1 層 (最高邊界 Master ACL)</b>：授權此金鑰可用節點，未授權者嚴格禁絕，任何機密等級皆不可越權。<br>
+                    • <b>第 2 層 (細部規範 1~5 級矩陣)</b>：在授權範圍內，依機密等級配置派工白名單與偏好加權。
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+                    <div>
+                        金鑰：<b id="policyKeyNameDisplay" style="color: var(--accent-purple); font-size: 1.05rem;">-</b>
+                    </div>
+                    <div class="form-group" style="display: flex; align-items: center; gap: 8px; margin-bottom: 0;">
+                        <label for="policyDefaultLevelSelect" style="margin-bottom: 0; font-size: 0.82rem; color: var(--text-muted);">Client 未指定時之預設等級：</label>
+                        <select id="policyDefaultLevelSelect" class="form-select-sm" style="width: 155px;">
+                            <option value="5">等級 5 (一般公開)</option>
+                            <option value="4">等級 4 (一般商務)</option>
+                            <option value="3">等級 3 (中度機密)</option>
+                            <option value="2">等級 2 (高度機密)</option>
+                            <option value="1">等級 1 (最高機密)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 區塊 1: 基礎節點授權 (Master ACL 最高安全邊界) -->
+                <div class="settings-section-card" style="margin-bottom: 14px;">
+                    <h4 style="margin-bottom: 6px;">區塊 1：基礎運算節點授權 (Master ACL 最高邊界)</h4>
+                    <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px;">
+                        若設為全域調度，則矩陣可自由調用全部在線機器；若指定限制節點，則未勾選之節點直接從叢集剃除。
+                    </p>
+                    <div style="display: flex; gap: 20px; align-items: center; margin-bottom: 8px; flex-wrap: wrap;">
+                        <label style="font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                            <input type="radio" name="unifiedNodeScope" value="all" id="unifiedNodeScopeAll" checked onchange="onUnifiedNodeScopeChange()">
+                            <span><b>全域自動調度</b>(全叢集所有節點皆授權)</span>
+                        </label>
+                        <label style="font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                            <input type="radio" name="unifiedNodeScope" value="custom" id="unifiedNodeScopeCustom" onchange="onUnifiedNodeScopeChange()">
+                            <span><b>指定授權節點</b>(手動限制僅允許特定機台)</span>
+                        </label>
+                    </div>
+                    <div id="unifiedCustomNodesList" class="hidden" style="padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 8px; background: rgba(0,0,0,0.2); max-height: 120px; overflow-y: auto;">
+                        <!-- JS 動態生成 Master ACL 節點 Checkboxes -->
+                    </div>
+                </div>
+
+                <!-- 區塊 2: 機密等級分流矩陣 (1~5 級細部規範) -->
+                <div class="settings-section-card" style="margin-bottom: 0;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+                        <h4 style="margin-bottom: 0;">區塊 2：機密等級分流矩陣 (1~5 級細部規範與優先加權)</h4>
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="applyPolicyPreset('standard')">套用標準模板</button>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="applyPolicyPreset('strict')">套用嚴格隔離</button>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="applyPolicyPreset('all_open')">套用全開放</button>
+                        </div>
+                    </div>
+
+                    <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 10px; line-height: 1.5;">
+                        • <b>允許節點 (白名單)</b>：此機密等級允許派發的節點（必須在上方 Master ACL 授權名單內，未授權者自動反灰）。<br>
+                        • <b>優先偏好節點</b>：在此等級下優先委派之節點（享有負載計分加權，偏好節點滿載後自動分流至備用節點）。
+                    </p>
+
+                    <div class="table-container" style="overflow-x: auto; margin-bottom: 4px;">
+                        <table class="data-table" style="font-size: 0.83rem;">
+                            <thead>
+                                <tr>
+                                    <th style="width: 140px;">機密等級</th>
+                                    <th>允許派發之運算節點 (白名單)</th>
+                                    <th>優先偏好節點 (Preferred Nodes)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="securityMatrixTableBody">
+                                <!-- JS 動態生成 1~5 級矩陣列 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer" style="flex-shrink: 0; position: sticky; bottom: 0; background: #16161a; z-index: 100; border-top: 1px solid var(--border-color); padding: 12px 20px; display: flex; justify-content: flex-end; gap: 12px; box-shadow: 0 -4px 16px rgba(0,0,0,0.7);">
+                <button id="saveSecurityPolicyBtn" class="btn btn-primary" style="font-weight: 600; padding: 9px 24px; font-size: 0.95rem; cursor: pointer;">儲存所有權限與矩陣規範</button>
+                <button id="closeSecurityPolicyModalBtn" class="btn btn-secondary" style="padding: 9px 18px; cursor: pointer;">取消關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🔍 節點已探測模型詳情彈窗 (Node Models Explorer Modal) -->
+    <div id="nodeModelsModal" class="modal" style="padding: 12px; align-items: center; justify-content: center;">
+        <div class="modal-content modal-large" style="max-height: 86vh; display: flex; flex-direction: column; overflow: hidden; margin: auto; box-shadow: 0 16px 50px rgba(0,0,0,0.85); border: 1px solid rgba(139, 92, 246, 0.35); border-radius: 16px; width: 920px; max-width: 95vw;">
+            <div class="modal-header" style="flex-shrink: 0; padding: 16px 22px; border-bottom: 1px solid var(--border-color); background: var(--bg-card); display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h3 id="nodeModelsModalTitle" style="margin: 0; font-size: 1.15rem; display: flex; align-items: center; gap: 8px;">
+                        <span>🖥️ 節點已探測模型庫</span>
+                    </h3>
+                    <p id="nodeModelsModalSubtitle" style="margin: 4px 0 0 0; font-size: 0.8rem; color: var(--text-muted);">
+                        即時自節點 Ollama 與推論模組動態探索之已安裝模型庫
+                    </p>
+                </div>
+                <span class="close-modal close-node-models-modal" onclick="closeNodeModelsModal()" style="font-size: 1.5rem; cursor: pointer; color: var(--text-muted);">&times;</span>
+            </div>
+
+            <!-- 控制與過濾工具列 -->
+            <div style="flex-shrink: 0; padding: 14px 22px; background: rgba(0,0,0,0.25); border-bottom: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center;">
+                <!-- 分類篩選按鈕列 -->
+                <div id="nodeModelFilterButtons" style="display: flex; gap: 6px; flex-wrap: wrap;">
+                    <button type="button" class="btn btn-sm btn-primary" id="btnFilterAll" onclick="filterNodeModelsList('all')" style="border-radius: 999px; padding: 3px 12px; font-size: 0.78rem;">
+                        🔘 全部 (<span id="nodeModelCountAll">0</span>)
+                    </button>
+                    <button type="button" class="btn btn-sm btn-secondary" id="btnFilterLlm" onclick="filterNodeModelsList('llm')" style="border-radius: 999px; padding: 3px 12px; font-size: 0.78rem; background: rgba(59,130,246,0.15); color: #93c5fd; border: 1px solid rgba(59,130,246,0.35);">
+                        🤖 LLM 對話 (<span id="nodeModelCountLlm">0</span>)
+                    </button>
+                    <button type="button" class="btn btn-sm btn-secondary" id="btnFilterEmbed" onclick="filterNodeModelsList('embed')" style="border-radius: 999px; padding: 3px 12px; font-size: 0.78rem; background: rgba(236,72,153,0.15); color: #f472b6; border: 1px solid rgba(236,72,153,0.35);">
+                        🧬 向量嵌入 (<span id="nodeModelCountEmbed">0</span>)
+                    </button>
+                    <button type="button" class="btn btn-sm btn-secondary" id="btnFilterAudio" onclick="filterNodeModelsList('audio')" style="border-radius: 999px; padding: 3px 12px; font-size: 0.78rem; background: rgba(168,85,247,0.15); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.35);">
+                        🎙️ 語音辨識 (<span id="nodeModelCountAudio">0</span>)
+                    </button>
+                    <button type="button" class="btn btn-sm btn-secondary" id="btnFilterVision" onclick="filterNodeModelsList('vision')" style="border-radius: 999px; padding: 3px 12px; font-size: 0.78rem; background: rgba(16,185,129,0.15); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.35);">
+                        👁️ 視覺模型 (<span id="nodeModelCountVision">0</span>)
+                    </button>
+                </div>
+
+                <!-- 搜尋過濾框 -->
+                <div style="flex: 1; min-width: 200px; max-width: 300px; position: relative;">
+                    <input type="text" id="nodeModelSearchInput" class="form-control form-control-sm" placeholder="🔍 搜尋模型名稱..." oninput="onNodeModelSearchInput(this.value)" style="width: 100%; border-radius: 8px; font-size: 0.82rem; background: rgba(0,0,0,0.35); padding: 6px 12px; color: #fff; border: 1px solid rgba(255,255,255,0.15);">
+                </div>
+            </div>
+
+            <!-- 模型清單網格容器 -->
+            <div id="nodeModelsGridContainer" class="modal-body" style="flex: 1 1 auto; min-height: 220px; max-height: 58vh; overflow-y: auto; padding: 18px 22px;">
+                <!-- JS 動態生成模型卡片清單 -->
+            </div>
+
+            <!-- 底部動作列 -->
+            <div class="modal-footer" style="flex-shrink: 0; padding: 12px 22px; background: #16161a; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+                <span id="nodeModelsFooterStats" style="font-size: 0.8rem; color: var(--text-muted);">顯示中：0 / 0 款模型</span>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="closeNodeModelsModal()">關閉視窗</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 全域輕量 Toast 通知容器 -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="/static/app.js?v=5.2.0"></script>
+</body>
+</html>

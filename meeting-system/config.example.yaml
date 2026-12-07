@@ -1,0 +1,44 @@
+# meeting-demo UI settings
+app_version: "V0.8.3"
+
+# Pipeline：quality = 完整流程；fast = 略過 LLM 逐字稿清洗與知識候選。
+pipeline_profile: "quality"
+enable_knowledge_candidates: true
+
+# Faster-Whisper
+whisper_model: "small"
+# Mac 本機通常沒有 CUDA，請維持 false；Ubuntu + NVIDIA CUDA 驗證成功後再改 true。
+enable_gpu: false
+whisper_beam_size: 1
+# 避免 Whisper 把靜音／穩定背景噪音解讀成不存在的字幕，預設開啟。
+whisper_vad_filter: true
+whisper_cpu_threads: 0
+whisper_num_workers: 1
+
+# Ollama
+ollama_host: "http://127.0.0.1:11434"
+ollama_model: "qwen3:14b"
+# 留空時兩個階段都使用 ollama_model。
+ollama_chunk_model: ""
+ollama_final_model: ""
+ollama_think: false
+# v2 = Gateway 的 /v2/chat/completions；native = 直接連 Ollama 時用 /api/generate。
+ollama_api_mode: "v2"
+ollama_keep_alive: "10m"
+# 0 = 不覆蓋模型預設，避免固定放大 context 造成記憶體壓力。
+ollama_num_ctx: 0
+ollama_num_predict: 0
+
+# 工作區知識庫 RAG 檢索（預設關閉，先用 ollama pull nomic-embed-text 準備好
+# embedding 模型並確認效果穩定後再開啟；關閉時維持原本整包知識庫塞入的行為）。
+embedding_model: "nomic-embed-text"
+knowledge_retrieval_top_k: 12
+enable_knowledge_retrieval: false
+
+# Chunk
+chunk_size: 6000
+overlap_size: 200
+
+enable_context_pack: true
+enable_knowledge_base: true
+output_debug_files: true
