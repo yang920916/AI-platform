@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" role="img" aria-label="企業內部 AI 整合平台：一個登入，十二個子系統，AI 跑在自己的機器上">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#1c2f66"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6ea8ff"/>
+      <stop offset="1" stop-color="#9b8cff"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity="0.04"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="300" fill="url(#bg)"/>
+  <rect width="1200" height="300" fill="url(#grid)"/>
+
+  <!-- 右側：中央登入與各子系統 -->
+  <g transform="translate(930 150)" fill="none" stroke="#6ea8ff" stroke-opacity="0.55" stroke-width="1.5">
+    <line x1="0" y1="0" x2="-120" y2="-90"/><line x1="0" y1="0" x2="0" y2="-115"/><line x1="0" y1="0" x2="120" y2="-90"/>
+    <line x1="0" y1="0" x2="-135" y2="10"/><line x1="0" y1="0" x2="135" y2="10"/>
+    <line x1="0" y1="0" x2="-95" y2="100"/><line x1="0" y1="0" x2="0" y2="118"/><line x1="0" y1="0" x2="95" y2="100"/>
+  </g>
+  <g transform="translate(930 150)" fill="#101b3a" stroke="url(#accent)" stroke-width="2">
+    <circle cx="-120" cy="-90" r="14"/><circle cx="0" cy="-115" r="14"/><circle cx="120" cy="-90" r="14"/>
+    <circle cx="-135" cy="10" r="14"/><circle cx="135" cy="10" r="14"/>
+    <circle cx="-95" cy="100" r="14"/><circle cx="0" cy="118" r="14"/><circle cx="95" cy="100" r="14"/>
+  </g>
+  <g transform="translate(930 150)">
+    <circle r="38" fill="url(#accent)"/>
+    <text y="7" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#0b1220">SSO</text>
+  </g>
+
+  <!-- 左側：標題 -->
+  <g font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei','Helvetica Neue',Arial,sans-serif">
+    <text x="64" y="98" font-size="20" letter-spacing="3" fill="#8fb4ff">PORTFOLIO</text>
+    <text x="64" y="162" font-size="52" font-weight="700" fill="#ffffff">企業內部 AI 整合平台</text>
+    <text x="64" y="206" font-size="22" fill="#c6d4f5">一個登入，十二個子系統，AI 跑在自己的機器上</text>
+    <text x="64" y="250" font-size="16" fill="#8fa3d1">Python · FastAPI · PostgreSQL · Docker Compose · 地端 LLM</text>
+  </g>
+</svg>
